@@ -1,6 +1,6 @@
 // Owner app offline shell. Cache first for the app files; cloud calls (other origins) are never cached.
-var VERSION = 'kai-owner-v4-1';
-var FILES = ['./', './index.html', './logic.js', './kai-cloud.js', './qrcode.js', './firebase-config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './dosa.svg'];
+var VERSION = 'kai-owner-v5-1';
+var FILES = ['./', './index.html', './logic.js', './kai-cloud.js', './qrcode.js', './firebase-config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './dosa.svg', './tokens.css', './kai-ui.css', './kai-ui.js', './fonts/GoogleSansFlex-var.ttf', './fonts/NotoSansDevanagari-500.ttf', './fonts/NotoSansDevanagari-700.ttf'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
