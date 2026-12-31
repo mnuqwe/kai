@@ -293,8 +293,7 @@ var KHLogic = (function(){
   function isNum(x){ return typeof x==='number' && isFinite(x); }
   // An item is shown to helpers only when the owner allowed it AND its config is complete and sane.
   function orderOK(o){
-    return !!(o && o.allowed===true && isNum(o.qty) && o.qty>0 && UNITS[o.unit] && isNum(o.price) && o.price>0 &&
-      (o.maxWeek===null || (isNum(o.maxWeek) && o.maxWeek>=o.qty)) && STORES[o.store]);
+    return !!(o && o.allowed===true && isNum(o.qty) && o.qty>0 && UNITS[o.unit] && isNum(o.price) && o.price>0 && STORES[o.store]); // no weekly limits any more: only the owner's amount counts
   }
   // Cleans one item's order config. Anything broken turns the item off (never on).
   function normOrder(o,id){
@@ -338,6 +337,40 @@ var KHLogic = (function(){
   }
   function whatsappUrl(phone,text){ var n=normalizePhone(phone); return 'https://wa.me/'+(n?n:'')+'?text='+encodeURIComponent(text); }
 
+
+  // ---------- home without the cloud: the owner's choices travel inside a link ----------
+  function b64(str){ var u=unescape(encodeURIComponent(str)); var b=(typeof btoa==='function')?btoa(u):Buffer.from(u,'binary').toString('base64'); return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function unb64(s){ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var u=(typeof atob==='function')?atob(s):Buffer.from(s,'base64').toString('binary'); return decodeURIComponent(escape(u)); }
+  var MCODE={breakfast:'b',lunch:'l',dinner:'d'};
+  // Packs name, house, WhatsApp number, helper role, allowed items with their quantity, and dishes. Short on purpose.
+  function packHome(owner,config,role){
+    var d=validateData({version:3,homeId:'x',items:JSON.parse(JSON.stringify(config.items)),dishes:JSON.parse(JSON.stringify(config.dishes)),groups:config.groups,sections:config.sections,plan:config.plan,settings:{}});
+    var cat={}; baseDefault().dishes.forEach(function(x){ cat[x.id]=1; });
+    var o={v:1,n:owner.name||'',h:owner.house||'',p:owner.phone||'',r:role||'both',
+      i:d.items.filter(function(it){ return orderOK(it.order); }).map(function(it){ return [it.id,it.order.qty]; }),
+      d:d.dishes.filter(function(x){ return cat[x.id] && x.meals.length; }).map(function(x){ return [x.id,x.meals.map(function(m){ return MCODE[m]; }).join(''),x.recipe||'']; }),
+      c:d.dishes.filter(function(x){ return !cat[x.id] && x.meals.length; }).map(function(x){ return {i:x.id,hi:x.hi||'',en:x.en||'',ne:x.ne||'',m:x.meals.map(function(m){ return MCODE[m]; }).join(''),r:x.recipe||'',e:x.emoji||''}; })};
+    return b64(JSON.stringify(o));
+  }
+  // Reads a packed home back. Every field is checked: this text comes from a link anyone can edit.
+  function unpackHome(str){
+    var o; try{ o=JSON.parse(unb64(str)); }catch(e){ throw new Error('Bad link'); }
+    if(!o || o.v!==1) throw new Error('Bad link');
+    var str60=function(x){ return typeof x==='string'?x.slice(0,60):''; };
+    var def=baseDefault(), meals=function(c){ return String(c||'').split('').map(function(ch){ return {b:'breakfast',l:'lunch',d:'dinner'}[ch]; }).filter(Boolean); };
+    var allow={}; (Array.isArray(o.i)?o.i:[]).slice(0,300).forEach(function(p){ if(Array.isArray(p) && isNum(p[1]) && p[1]>0 && p[1]<=1000) allow[p[0]]=p[1]; });
+    def.items.forEach(function(it){ var q=allow[it.id]; if(q){ it.order.allowed=true; it.order.qty=q; it.order.maxWeek=null; } else it.order.allowed=false; });
+    var dishes=[]; (Array.isArray(o.d)?o.d:[]).slice(0,200).forEach(function(p){ var x=byId(def.dishes,p[0]); if(x){ x.meals=meals(p[1]); x.recipe=cleanRecipeLink(p[2]); if(x.meals.length) dishes.push(x); } });
+    (Array.isArray(o.c)?o.c:[]).slice(0,100).forEach(function(c){ if(c && /^c_[a-z0-9]{1,12}$/.test(c.i) && (str60(c.hi)||str60(c.en)||str60(c.ne))) dishes.push({id:c.i,hi:str60(c.hi),en:str60(c.en),ne:str60(c.ne),emoji:str60(c.e)||'🍽️',meals:meals(c.m),needs:[],custom:true,recipe:cleanRecipeLink(c.r)}); });
+    var role=ROLES.indexOf(o.r)>=0?o.r:'both';
+    return {ownerName:str60(o.n),houseNo:str60(o.h),ownerPhone:String(o.p||'').replace(/[^\d+]/g,'').slice(0,16),role:role,
+      config:{items:def.items,dishes:dishes,groups:def.groups,sections:def.sections,plan:def.plan,settings:{}}};
+  }
+  // The list as text for WhatsApp / share. lang decides every word; names fall back as nm() does.
+  function orderText(lines,lang,title,unitName){
+    return title+'\n'+lines.map(function(l){ return '- '+nm(l,lang)+': '+fmtNum(l.qty)+' '+unitName(l.unit); }).join('\n');
+  }
+
   function validateData(d){
     if(!d || typeof d!=='object') throw new Error('No data');
     if(!d.homeId) d.homeId='home-1';
@@ -368,6 +401,6 @@ var KHLogic = (function(){
     sectionOf:sectionOf,roleSees:roleSees,roleMenu:roleMenu,sectionsFor:sectionsFor,orderSec:orderSec,shownItems:shownItems,
     mergeOrders:mergeOrders,onTheWay:onTheWay,cleanRecipeLink:cleanRecipeLink,mealNow:mealNow,
     orderOK:orderOK,normOrder:normOrder,setAllowed:setAllowed,buildOrder:buildOrder,fmtNum:fmtNum,
-    normalizePhone:normalizePhone,whatsappUrl:whatsappUrl,validateData:validateData,normState:normState};
+    normalizePhone:normalizePhone,whatsappUrl:whatsappUrl,packHome:packHome,unpackHome:unpackHome,orderText:orderText,validateData:validateData,normState:normState};
 })();
 if(typeof module!=='undefined') module.exports=KHLogic;

@@ -43,10 +43,11 @@ p{color:var(--sub);margin:8px 0}
   var h=location.hash.replace(/^#/,''), q={};
   h.split('&').forEach(function(kv){ var p=kv.split('='); if(p.length===2) q[p[0]]=decodeURIComponent(p[1]); });
   var okCode=/^[A-HJ-NP-Z2-9]{6}$/.test(q.c||''), okP=/^[a-z0-9-]{4,40}$/.test(q.p||''), okK=/^[A-Za-z0-9_-]{20,60}$/.test(q.k||'');
-  if(!(okCode&&okP&&okK)){ document.getElementById('badt').textContent=t.bad; document.getElementById('bad').hidden=false; return; }
-  var data='c='+q.c+'&p='+q.p+'&k='+q.k+(q.e==='1'?'&e=1':'');
+  var okL=/^[A-Za-z0-9_-]{20,6000}$/.test(q.l||'');
+  if(!(okCode&&okP&&okK) && !okL){ document.getElementById('badt').textContent=t.bad; document.getElementById('bad').hidden=false; return; }
+  var data=okL?'l='+q.l:'c='+q.c+'&p='+q.p+'&k='+q.k+(q.e==='1'?'&e=1':'');
   document.getElementById('lead').textContent=t.lead; document.getElementById('open').textContent=t.open; document.getElementById('web').textContent=t.web;
-  document.getElementById('ok').hidden=false; document.getElementById('code').textContent=q.c;
+  document.getElementById('ok').hidden=false; if(okL) document.getElementById('code').parentNode.hidden=true; else document.getElementById('code').textContent=q.c;
   // Android Chrome opens the installed Kai app through an intent link; the browser link opens the same app on the web.
   document.getElementById('open').href='intent://join?'+data+'#Intent;scheme=kai;package=in.kai.kitchen;end';
   document.getElementById('web').href='../#'+data;
