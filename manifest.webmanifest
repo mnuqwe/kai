@@ -1,6 +1,6 @@
 {
-  "name": "Didi ki Rasoi",
-  "short_name": "Rasoi",
+  "name": "Kai",
+  "short_name": "Kai",
   "description": "Kitchen helper: what to cook today, what is finished, send the list.",
   "lang": "hi",
   "start_url": "./index.html",
