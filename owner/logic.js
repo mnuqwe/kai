@@ -1,4 +1,4 @@
-// Kai (Kitchen Helper) v4: pure logic, no DOM. v4 adds item status 'kam' (low), dish-done, Didi view filter.
+// Kai (Kitchen Helper) v5: pure logic, no DOM. v5: no dish-done, no swap; dishes may carry an owner recipe link.
 // Kitchen Helper v2: pure logic, no DOM. Tested by test/logic.test.mjs (node --test).
 // v1 parts (dishes, plan, today) are unchanged. v2 adds the owner's order list (allow-list with
 // fixed quantities), money caps, and order history.
@@ -24,7 +24,7 @@ var KHLogic = (function(){
   var DEFAULT_CAPS = {maxOrder:800, maxWeek:2500};
 
   function I(id,hi,en,emoji,group){return {id:id,hi:hi,en:en,emoji:emoji,group:group};}
-  function D(id,hi,en,emoji,meals,needs){return {id:id,hi:hi,en:en,emoji:emoji,meals:meals,needs:needs};}
+  function D(id,hi,en,emoji,meals,needs){return {id:id,hi:hi,en:en,emoji:emoji,meals:meals,needs:needs,recipe:""};}
   var B=['breakfast'], LD=['lunch','dinner'], L=['lunch'], DN=['dinner'];
 
   // Seed order list: [allowed, qty, unit, est. price ₹ for that qty, max per week (same unit) or null].
@@ -152,7 +152,7 @@ var KHLogic = (function(){
     d.items.forEach(function(it){ it.order=seedOrder(it.id); });
     return d;
   }
-  function freshState(){ return {empty:{}, low:{}, sent:{}, chosen:{}, skips:{}, done:{}, orders:[], nextOrderNo:1}; }
+  function freshState(){ return {empty:{}, low:{}, sent:{}, chosen:{}, orders:[], nextOrderNo:1}; }
 
   function pad2(n){return (n<10?'0':'')+n;}
   function dateKey(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
@@ -199,8 +199,7 @@ var KHLogic = (function(){
   function getSuggestion(data,state,k,meal){
     var day=slot(state.chosen,k), cur=byId(data.dishes,day[meal]);
     if(!(cur && canMake(data,state,cur))){
-      var id=pickDish(data,state,k,meal,toSet((state.skips[k]||{})[meal]));
-      if(id===null) id=pickDish(data,state,k,meal,{});
+      var id=pickDish(data,state,k,meal,{});
       if(id===null) delete day[meal]; else day[meal]=id;
       cur=byId(data.dishes,day[meal]);
     }
@@ -209,21 +208,10 @@ var KHLogic = (function(){
     return {dish:cur, plannedMissing:pm};
   }
 
-  function swapSuggestion(data,state,k,meal){
-    var day=slot(state.chosen,k), sk=slot(state.skips,k), cur=day[meal];
-    var list=sk[meal]=(sk[meal]||[]);
-    if(cur && list.indexOf(cur)<0) list.push(cur);
-    var id=pickDish(data,state,k,meal,toSet(list));
-    if(id===null){ sk[meal]=cur?[cur]:[]; id=pickDish(data,state,k,meal,toSet(sk[meal])); }
-    if(id!==null) day[meal]=id;
-    return getSuggestion(data,state,k,meal);
-  }
-
   // Keeps 14 days of dish memory and 90 days of orders (pending orders are always kept).
   function pruneState(state,k){
     var min=addDays(k,-14);
-    if(!state.done) state.done={};
-    ['chosen','skips','done'].forEach(function(f){ Object.keys(state[f]).forEach(function(d){ if(d<min) delete state[f][d]; }); });
+    Object.keys(state.chosen).forEach(function(d){ if(d<min) delete state.chosen[d]; });
     var omin=addDays(k,-90);
     state.orders=(state.orders||[]).filter(function(o){ return o.status==='pending' || o.k>=omin; });
   }
@@ -294,9 +282,18 @@ var KHLogic = (function(){
     var other=list.filter(function(m){ return STORE_IDS.indexOf(m.store)<0; }); if(other.length) stores.push({store:'other', lines:other});
     return {stores:stores, total:list.reduce(function(a,m){ return a+(m.price||0); },0), count:list.length, orderIds:open.map(function(o){ return o._id; })};
   }
-  // "Bana diya": state.done[dateKey][meal] = dishId
-  function markDone(state,k,meal,dishId){ if(!state.done) state.done={}; var d=state.done[k]||(state.done[k]={}); if(dishId) d[meal]=dishId; else delete d[meal]; }
-  function isDone(state,k,meal){ return !!(state.done && state.done[k] && state.done[k][meal]); }
+  // Recipe link (set by the owner per dish): only http(s) URLs. Returns the cleaned URL, or '' when not valid.
+  // Rejects javascript:, intent:, file:, data: and anything with spaces or no host. Max 300 characters.
+  function cleanRecipeLink(v){
+    if(typeof v!=='string') return '';
+    v=v.trim();
+    if(!v || v.length>300 || /\s/.test(v)) return '';
+    var m=/^(https?):\/\/([^\/?#\s]+)([\/?#]\S*)?$/i.exec(v);
+    if(!m) return '';
+    var host=m[2].replace(/^[^@]*@/,'');
+    if(!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(host) || host.indexOf('.')<0) return '';
+    return m[1].toLowerCase()+'://'+m[2]+(m[3]||'');
+  }
   // The meal for the time of day: before 11:00 breakfast, before 16:00 lunch, else dinner.
   function mealNow(date){ var h=date.getHours(); return h<11?'breakfast':(h<16?'lunch':'dinner'); }
 
@@ -501,7 +498,7 @@ var KHLogic = (function(){
     var ids={};
     d.items.forEach(function(it){ if(!it||!it.id||!it.hi) throw new Error('Item needs id and hi'); if(ids[it.id]) throw new Error('Duplicate item id: '+it.id); ids[it.id]=1; });
     var dids={};
-    d.dishes.forEach(function(x){ if(!x||!x.id||!x.hi||!Array.isArray(x.meals)) throw new Error('Dish needs id, hi, meals'); if(dids[x.id]) throw new Error('Duplicate dish id: '+x.id); dids[x.id]=1; if(!Array.isArray(x.needs)) x.needs=[]; });
+    d.dishes.forEach(function(x){ if(!x||!x.id||!x.hi||!Array.isArray(x.meals)) throw new Error('Dish needs id, hi, meals'); if(dids[x.id]) throw new Error('Duplicate dish id: '+x.id); dids[x.id]=1; if(!Array.isArray(x.needs)) x.needs=[]; x.recipe=cleanRecipeLink(x.recipe); });
     // v4: dosa had the pancake emoji; saved data on phones gets the dosa picture instead
     d.dishes.forEach(function(x){ if(/dosa/i.test(x.id+' '+(x.en||'')) && x.emoji==='🥞') x.emoji='img:dosa'; });
     d.items.forEach(function(x){ if(x.id==='ghol' && x.emoji==='🥞') x.emoji='🥣'; });
@@ -519,7 +516,7 @@ var KHLogic = (function(){
   }
   function normState(st){
     st=st&&typeof st==='object'?st:{};
-    var f=freshState();
+    var f=freshState(); delete st.done; delete st.skips; // v4 leftovers (dish done, swap)
     Object.keys(f).forEach(function(k){ if(st[k]===undefined||st[k]===null||typeof st[k]!==typeof f[k]||Array.isArray(st[k])!==Array.isArray(f[k])) st[k]=f[k]; });
     st.orders=st.orders.filter(function(o){ return o && isNum(o.no) && typeof o.k==='string' && Array.isArray(o.lines) && isNum(o.total); });
     st.orders.forEach(function(o){ if(['pending','delivered','cancelled'].indexOf(o.status)<0) o.status='pending'; });
@@ -539,8 +536,8 @@ var KHLogic = (function(){
   return {MEALS:MEALS,MEAL_NAMES:MEAL_NAMES,DAYS:DAYS,UNITS:UNITS,STORES:STORES,STORE_IDS:STORE_IDS,REASONS:REASONS,
     defaultData:defaultData,freshState:freshState,seedOrder:seedOrder,dateKey:dateKey,addDays:addDays,weekday:weekday,prettyDate:prettyDate,
     itemStatus:itemStatus,setStatus:setStatus,neededItems:neededItems,statusMap:statusMap,applyStatusMap:applyStatusMap,didiItems:didiItems,
-    markDone:markDone,isDone:isDone,mealNow:mealNow,ROLES:ROLES,sectionOf:sectionOf,roleSees:roleSees,roleMenu:roleMenu,itemsFor:itemsFor,sectionsFor:sectionsFor,orderSec:orderSec,mergeOrders:mergeOrders,
-    byId:byId,missingFor:missingFor,canMake:canMake,candidates:candidates,pickDish:pickDish,getSuggestion:getSuggestion,swapSuggestion:swapSuggestion,
+    cleanRecipeLink:cleanRecipeLink,mealNow:mealNow,ROLES:ROLES,sectionOf:sectionOf,roleSees:roleSees,roleMenu:roleMenu,itemsFor:itemsFor,sectionsFor:sectionsFor,orderSec:orderSec,mergeOrders:mergeOrders,
+    byId:byId,missingFor:missingFor,canMake:canMake,candidates:candidates,pickDish:pickDish,getSuggestion:getSuggestion,
     pruneState:pruneState,toggleEmpty:toggleEmpty,markArrived:markArrived,markAllArrived:markAllArrived,markSent:markSent,emptyItems:emptyItems,
     orderOK:orderOK,normOrder:normOrder,weekStart:weekStart,weekSpent:weekSpent,weekQty:weekQty,pendingIds:pendingIds,
     buildOrder:buildOrder,placeOrder:placeOrder,markDelivered:markDelivered,cancelOrder:cancelOrder,pendingOrders:pendingOrders,findOrder:findOrder,

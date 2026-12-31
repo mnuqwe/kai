@@ -1,0 +1,56 @@
+/* Kai UI v5: motion pieces shared by both apps (loading shape, in-process button, wavy progress, tile morph).
+   Springs and durations come from tokens.css. Keep it quick and calm; nothing blocks a tap. */
+
+/* ---- M3 Expressive loading indicator: one filled shape that morphs circle > soft square > cookie > flower > clover ---- */
+.kai-load{display:inline-block;width:48px;height:48px;background:var(--kai-primary);clip-path:polygon(50.0% 0.0%,58.7% 0.8%,67.1% 3.0%,75.0% 6.7%,82.1% 11.7%,88.3% 17.9%,93.3% 25.0%,97.0% 32.9%,99.2% 41.3%,100.0% 50.0%,99.2% 58.7%,97.0% 67.1%,93.3% 75.0%,88.3% 82.1%,82.1% 88.3%,75.0% 93.3%,67.1% 97.0%,58.7% 99.2%,50.0% 100.0%,41.3% 99.2%,32.9% 97.0%,25.0% 93.3%,17.9% 88.3%,11.7% 82.1%,6.7% 75.0%,3.0% 67.1%,0.8% 58.7%,0.0% 50.0%,0.8% 41.3%,3.0% 32.9%,6.7% 25.0%,11.7% 17.9%,17.9% 11.7%,25.0% 6.7%,32.9% 3.0%,41.3% 0.8%);
+  animation:kai-morph-cycle 3.6s var(--kai-spring-default-spatial) infinite}
+.kai-load.lg{width:72px;height:72px}.kai-load.sm{width:24px;height:24px;animation-duration:2.4s}
+@keyframes kai-morph-cycle{
+  0%{clip-path:polygon(50.0% 0.0%,58.7% 0.8%,67.1% 3.0%,75.0% 6.7%,82.1% 11.7%,88.3% 17.9%,93.3% 25.0%,97.0% 32.9%,99.2% 41.3%,100.0% 50.0%,99.2% 58.7%,97.0% 67.1%,93.3% 75.0%,88.3% 82.1%,82.1% 88.3%,75.0% 93.3%,67.1% 97.0%,58.7% 99.2%,50.0% 100.0%,41.3% 99.2%,32.9% 97.0%,25.0% 93.3%,17.9% 88.3%,11.7% 82.1%,6.7% 75.0%,3.0% 67.1%,0.8% 58.7%,0.0% 50.0%,0.8% 41.3%,3.0% 32.9%,6.7% 25.0%,11.7% 17.9%,17.9% 11.7%,25.0% 6.7%,32.9% 3.0%,41.3% 0.8%);transform:rotate(0deg)}
+  20%{clip-path:polygon(50.0% 7.6%,57.5% 7.7%,65.4% 7.8%,73.8% 8.7%,82.1% 11.7%,88.3% 17.9%,91.3% 26.2%,92.2% 34.6%,92.3% 42.5%,92.4% 50.0%,92.3% 57.5%,92.2% 65.4%,91.3% 73.8%,88.3% 82.1%,82.1% 88.3%,73.8% 91.3%,65.4% 92.2%,57.5% 92.3%,50.0% 92.4%,42.5% 92.3%,34.6% 92.2%,26.2% 91.3%,17.9% 88.3%,11.7% 82.1%,8.7% 73.8%,7.8% 65.4%,7.7% 57.5%,7.6% 50.0%,7.7% 42.5%,7.8% 34.6%,8.7% 26.2%,11.7% 17.9%,17.9% 11.7%,26.2% 8.7%,34.6% 7.8%,42.5% 7.7%);transform:rotate(72deg)}
+  40%{clip-path:polygon(50.0% 0.0%,58.0% 4.8%,64.3% 10.8%,72.9% 10.3%,82.1% 11.7%,85.1% 20.5%,86.2% 29.1%,93.1% 34.3%,99.2% 41.3%,95.9% 50.0%,91.1% 57.2%,93.1% 65.7%,93.3% 75.0%,85.1% 79.5%,76.8% 82.0%,72.9% 89.7%,67.1% 97.0%,58.0% 95.2%,50.0% 91.7%,42.0% 95.2%,32.9% 97.0%,27.1% 89.7%,23.2% 82.0%,14.9% 79.5%,6.7% 75.0%,6.9% 65.7%,8.9% 57.2%,4.1% 50.0%,0.8% 41.3%,6.9% 34.3%,13.8% 29.1%,14.9% 20.5%,17.9% 11.7%,27.1% 10.3%,35.7% 10.8%,42.0% 4.8%);transform:rotate(144deg)}
+  60%{clip-path:polygon(50.0% 0.0%,58.1% 4.2%,63.6% 12.7%,68.1% 18.6%,75.5% 19.6%,85.7% 20.1%,93.3% 25.0%,93.7% 34.1%,89.1% 43.1%,86.2% 50.0%,89.1% 56.9%,93.7% 65.9%,93.3% 75.0%,85.7% 79.9%,75.5% 80.4%,68.1% 81.4%,63.6% 87.3%,58.1% 95.8%,50.0% 100.0%,41.9% 95.8%,36.4% 87.3%,31.9% 81.4%,24.5% 80.4%,14.3% 79.9%,6.7% 75.0%,6.3% 65.9%,10.9% 56.9%,13.8% 50.0%,10.9% 43.1%,6.3% 34.1%,6.7% 25.0%,14.3% 20.1%,24.5% 19.6%,31.9% 18.6%,36.4% 12.7%,41.9% 4.2%);transform:rotate(216deg)}
+  80%{clip-path:polygon(50.0% 0.0%,58.5% 1.9%,65.7% 6.9%,70.8% 13.9%,74.1% 21.3%,76.4% 27.9%,78.9% 33.3%,82.4% 38.2%,86.9% 43.5%,91.7% 50.0%,95.1% 58.0%,95.9% 66.7%,93.3% 75.0%,87.4% 81.4%,79.5% 85.1%,70.8% 86.1%,62.8% 85.2%,56.0% 83.9%,50.0% 83.3%,44.0% 83.9%,37.2% 85.2%,29.2% 86.1%,20.5% 85.1%,12.6% 81.4%,6.7% 75.0%,4.1% 66.7%,4.9% 58.0%,8.3% 50.0%,13.1% 43.5%,17.6% 38.2%,21.1% 33.3%,23.6% 27.9%,25.9% 21.3%,29.2% 13.9%,34.3% 6.9%,41.5% 1.9%);transform:rotate(288deg)}
+  100%{clip-path:polygon(50.0% 0.0%,58.7% 0.8%,67.1% 3.0%,75.0% 6.7%,82.1% 11.7%,88.3% 17.9%,93.3% 25.0%,97.0% 32.9%,99.2% 41.3%,100.0% 50.0%,99.2% 58.7%,97.0% 67.1%,93.3% 75.0%,88.3% 82.1%,82.1% 88.3%,75.0% 93.3%,67.1% 97.0%,58.7% 99.2%,50.0% 100.0%,41.3% 99.2%,32.9% 97.0%,25.0% 93.3%,17.9% 88.3%,11.7% 82.1%,6.7% 75.0%,3.0% 67.1%,0.8% 58.7%,0.0% 50.0%,0.8% 41.3%,3.0% 32.9%,6.7% 25.0%,11.7% 17.9%,17.9% 11.7%,25.0% 6.7%,32.9% 3.0%,41.3% 0.8%);transform:rotate(360deg)}
+}
+.kai-wait{display:flex;flex-direction:column;align-items:center;gap:16px;padding:48px 16px;text-align:center;color:var(--kai-on-surface-2);font:var(--kai-t-label)}
+
+/* ---- wavy linear progress (thin strip, shown while syncing) ---- */
+.kai-wave{height:8px;width:100%;background:var(--kai-primary);opacity:0;pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8'%3E%3Cpath d='M0 4Q6 .5 12 4T24 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/24px 8px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8'%3E%3Cpath d='M0 4Q6 .5 12 4T24 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/24px 8px repeat-x;
+  transition:opacity var(--kai-dur-default-effects) var(--kai-spring-default-effects)}
+.kai-wave.on{opacity:1;animation:kai-wave-move 900ms linear infinite}
+@keyframes kai-wave-move{to{-webkit-mask-position:24px 0;mask-position:24px 0}}
+
+/* ---- in-process button: label > small round progress > spring check > label ---- */
+.kai-act{position:relative;margin-inline:auto;overflow:hidden;
+  transition:height var(--kai-dur-default-spatial) var(--kai-spring-default-spatial),width var(--kai-dur-default-spatial) var(--kai-spring-default-spatial),min-width var(--kai-dur-default-spatial) var(--kai-spring-default-spatial),
+  border-radius var(--kai-dur-default-spatial) var(--kai-spring-default-spatial),background-color var(--kai-dur-default-effects) var(--kai-spring-default-effects)}
+.kai-act .lab{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;transition:opacity var(--kai-dur-fast-effects) linear}
+.kai-act .kai-spin,.kai-act .kai-tick{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;width:28px;height:28px;opacity:0}
+.kai-act .kai-spin{border:3.5px solid currentColor;border-right-color:transparent;border-radius:50%;box-sizing:border-box}
+.kai-act .kai-tick{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.kai-act.is-busy,.kai-act.is-ok{width:56px!important;min-width:56px!important;flex:0 0 56px!important;padding:0!important;height:56px!important;min-height:56px!important;border-radius:50%!important}
+.kai-act.is-busy .lab,.kai-act.is-ok .lab{opacity:0}
+.kai-act.is-busy .kai-spin{opacity:1;animation:kai-spin 900ms linear infinite}
+.kai-act.is-ok .kai-tick{opacity:1;animation:kai-pop var(--kai-dur-bounce-default) var(--kai-spring-bounce-default) both}
+@keyframes kai-spin{to{transform:rotate(360deg)}}
+
+/* ---- list rise: only when a screen is opened (class set for ~700ms by the app) ---- */
+.kai-rise>*:nth-child(1){--i:0}.kai-rise>*:nth-child(2){--i:1}.kai-rise>*:nth-child(3){--i:2}.kai-rise>*:nth-child(4){--i:3}.kai-rise>*:nth-child(5){--i:4}.kai-rise>*:nth-child(6){--i:5}.kai-rise>*:nth-child(7){--i:6}.kai-rise>*:nth-child(8){--i:7}
+.kai-rise>*{animation:kai-rise var(--kai-dur-default-spatial) var(--kai-spring-default-spatial) both;animation-delay:calc(min(var(--i,8),8) * 35ms)}
+
+/* ---- tile select morph: round 28 > 12 when marked (uses aria-pressed) ---- */
+.kai-tile{transition:border-radius var(--kai-dur-bounce-fast) var(--kai-spring-bounce-fast),background-color var(--kai-dur-default-effects) var(--kai-spring-default-effects),transform var(--kai-dur-fast-spatial) var(--kai-spring-fast-spatial)}
+.kai-tile[aria-pressed="true"]{border-radius:var(--kai-r-m)}
+.kai-tile:active{transform:scale(.96)}
+
+@media (prefers-reduced-motion:reduce){
+  .kai-load{animation:none;clip-path:circle(50%);opacity:.9}
+  .kai-wave.on{animation:kai-pulse 1.6s linear infinite}
+  .kai-act,.kai-tile{transition:background-color 100ms linear}
+  .kai-act.is-busy .kai-spin{animation:kai-pulse 1.2s linear infinite}
+  .kai-act.is-ok .kai-tick{animation:none}
+  .kai-rise>*{animation:kai-fade 150ms linear both;animation-delay:0s}
+}

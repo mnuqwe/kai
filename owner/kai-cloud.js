@@ -225,7 +225,7 @@ var KaiCloud = (function () {
     function leaveHome(homeId) { return signIn().then(function (uid) { return removeMember(homeId, uid); }); }
 
     // Item status lives in one small doc per section: live/kitchen (cook), live/home (maid), ...
-    function getStatus(homeId, sec) { return getDoc('homes/' + homeId + '/live/' + (sec || 'kitchen')).then(function (s) { return s || { items: {}, done: {} }; }); }
+    function getStatus(homeId, sec) { return getDoc('homes/' + homeId + '/live/' + (sec || 'kitchen')).then(function (s) { return s || { items: {} }; }); }
     // Helper or owner: item states in one section. status 'khatam' | 'kam' | null (= hai, have it).
     function setItems(homeId, sec, changes) {
       return signIn().then(function (uid) {
@@ -235,13 +235,6 @@ var KaiCloud = (function () {
       });
     }
     function setItemStatus(homeId, sec, id, status) { var c = {}; c[id] = status; return setItems(homeId, sec, c); }
-    // Didi: "Bana diya" for one meal of one day. dishId null = undo.
-    function setDishDone(homeId, k, meal, dishId) {
-      return signIn().then(function (uid) {
-        var done = {}, day = {}; if (dishId) { day[meal] = dishId; done[dayField(k)] = day; }
-        return commit([w('homes/' + homeId + '/live/kitchen', { done: done, by: uid }, { mask: [fp('done', dayField(k), meal), 'by'], now: ['updatedAt'] })]);
-      });
-    }
     // Didi: send the order list. The server sets the time; rules check the per-order cap.
     function sendOrder(homeId, o) {
       return signIn().then(function (uid) {
@@ -284,7 +277,7 @@ var KaiCloud = (function () {
     return { signIn: signIn, signInWithGoogle: signInWithGoogle, signOut: signOut, signedIn: function () { return !!(sess && sess.refreshToken); }, email: function () { return sess && sess.email || ''; }, pruneOrders: pruneOrders, uid: function () { return sess && sess.uid; }, getDoc: getDoc, commit: commit, write: w, query: query, api: api,
       createHome: createHome, getHome: getHome, saveHome: saveHome, makeJoinCode: makeJoinCode, peekCode: peekCode, join: join,
       listMembers: listMembers, removeMember: removeMember, leaveHome: leaveHome, getStatus: getStatus, setItems: setItems, setItemStatus: setItemStatus,
-      setDishDone: setDishDone, sendOrder: sendOrder, listOrders: listOrders, setOrderStatus: setOrderStatus };
+      sendOrder: sendOrder, listOrders: listOrders, setOrderStatus: setOrderStatus };
   }
 
   // Cloud orders -> the v3 order shape logic.js counts for caps and "on the way".
