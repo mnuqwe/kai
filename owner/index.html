@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kai Owner">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com http://127.0.0.1:8189 http://127.0.0.1:9199">
+<title>Kai Owner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Apple-style: system colors, system font, grouped lists, lots of space. Follows light/dark. */
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --fill:#E5E5EA; --fill2:#F2F2F7; --label:#000000; --sub:#6C6C70; --sep:rgba(60,60,67,.18);
+  --blue:#007AFF; --green:#34C759; --green-ink:#248A3D; --red:#FF3B30; --orange:#FF9500; --orange-ink:#C93400;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000000; --card:#1C1C1E; --fill:#2C2C2E; --fill2:#1C1C1E; --label:#FFFFFF; --sub:#98989F; --sep:rgba(84,84,88,.6);
+    --blue:#0A84FF; --green:#30D158; --green-ink:#30D158; --red:#FF453A; --orange:#FF9F0A; --orange-ink:#FF9F0A; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--label);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding:calc(14px + env(safe-area-inset-top)) 0 6px}
+h1{font-size:34px;font-weight:700;letter-spacing:.01em;margin:8px 0 2px}
+.subtitle{color:var(--sub);font-size:15px;margin:0 0 8px}
+h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--sub);margin:26px 16px 7px}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row.ind+.row.ind::before{left:62px}
+.row .t{flex:1;min-width:0}
+.row .s{display:block;color:var(--sub);font-size:15px}
+.row .v{color:var(--sub)}
+.foot{color:var(--sub);font-size:13px;margin:7px 16px 0}
+.pic{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
+.pic img{width:34px;height:34px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:var(--r);background:var(--blue);color:#fff;font-weight:600;font-size:17px;padding:0 16px}
+.btn.plain{background:var(--card);color:var(--blue)}
+.btn.tint{background:rgba(0,122,255,.12);color:var(--blue)}
+@media (prefers-color-scheme: dark){ .btn.tint{background:rgba(10,132,255,.18)} }
+.btn.red{background:var(--card);color:var(--red)}
+.btn[disabled]{opacity:.45}
+.btn+.btn{margin-top:10px}
+.link{color:var(--blue);font-size:17px;min-height:44px;padding:0 4px}
+.small{font-size:15px}
+.pill{font-size:13px;font-weight:600;border-radius:10px;padding:3px 9px;white-space:nowrap}
+.pill.sent{background:rgba(255,149,0,.16);color:var(--orange-ink)}
+.pill.ordered{background:rgba(0,122,255,.14);color:var(--blue)}
+.pill.delivered{background:rgba(52,199,89,.16);color:var(--green-ink)}
+.pill.cancelled{background:var(--fill);color:var(--sub)}
+.pill.khatam{background:rgba(255,59,48,.14);color:var(--red)}
+.pill.kam{background:rgba(255,149,0,.16);color:var(--orange-ink)}
+.check{color:var(--green-ink);font-weight:600}
+input[type=text],input[type=tel],input[type=number],select,textarea{font:inherit;color:var(--label);background:transparent;border:0;width:100%;min-height:44px;padding:0}
+textarea{min-height:120px;padding:12px 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);border-radius:var(--r);display:block}
+select{-webkit-appearance:none;appearance:none;text-align:right;color:var(--sub);direction:rtl}
+.field{flex:1;text-align:right;color:var(--sub)}
+.field input{text-align:right;color:var(--label)}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw span{position:absolute;inset:0;border-radius:16px;background:var(--fill);transition:background .2s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s}
+.sw[aria-checked=true] span{background:var(--green)}
+.sw[aria-checked=true] span::after{transform:translateX(20px)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;width:100%}
+.seg button{flex:1;min-height:32px;border-radius:7px;font-size:13px;font-weight:500}
+.seg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);font-weight:600}
+@media (prefers-color-scheme: dark){ .seg button.on{background:#636366} }
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px}
+.days button{flex:1;min-width:44px;min-height:44px;border-radius:22px;background:var(--card);font-size:15px;font-weight:600}
+.days button.on{background:var(--blue);color:#fff}
+.days button.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.days button.on.today{box-shadow:none}
+.banner{background:var(--card);border-radius:var(--r);padding:16px;margin-top:12px;display:flex;gap:12px;align-items:flex-start}
+.banner .ic{font-size:22px;line-height:1.2}
+.banner b{display:block;margin-bottom:2px}
+.banner p{margin:0;color:var(--sub);font-size:15px}
+.banner.new{box-shadow:inset 0 0 0 2px var(--blue)}
+.code{font-size:44px;font-weight:700;letter-spacing:.18em;text-align:center;font-variant-numeric:tabular-nums;padding:10px 0 0}
+.qr{display:flex;justify-content:center;padding:16px}
+.qr svg{width:220px;height:220px;background:#fff;border-radius:12px;padding:10px}
+.big{font-size:28px;font-weight:700}
+.meter{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:8px 0 2px}
+.meter b{display:block;height:100%;background:var(--green)}
+.meter.hot b{background:var(--orange)}
+.ord .lines{color:var(--sub);font-size:15px;margin:6px 0 0}
+.ord .acts{display:flex;gap:8px;margin-top:12px}
+.ord .acts .btn{min-height:40px;font-size:15px;margin:0}
+.ord.new{box-shadow:inset 0 0 0 2px var(--blue)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sub);margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--green)}.dot.off{background:var(--red)}
+details.item>summary{list-style:none;cursor:pointer}
+details.item>summary::-webkit-details-marker{display:none}
+.chev{color:var(--sub);font-size:20px;transform:rotate(0);transition:transform .15s}
+details[open] .chev{transform:rotate(90deg)}
+.sub-rows{background:var(--fill2);margin:0}
+@media (prefers-color-scheme: dark){ .sub-rows{background:#232325} }
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(249,249,249,.94);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5}
+@media (prefers-color-scheme: dark){ nav.tabbar{background:rgba(22,22,22,.94)} }
+nav.tabbar button{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;color:#8E8E93;position:relative}
+nav.tabbar button.on{color:var(--blue)}
+nav.tabbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabbar .badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:600;line-height:18px;padding:0 5px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:rgba(60,60,67,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:15px;display:none;z-index:9;max-width:90%;text-align:center}
+.muted{color:var(--sub)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title">Today</h1><p class="subtitle" id="subtitle"></p></header>
+  <main id="main"></main>
+</div>
+<nav class="tabbar" id="tabbar">
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+  <button data-tab="inbox"><svg viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></svg>Inbox<span class="badge hide" id="ib"></span></button>
+  <button data-tab="menu"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/></svg>Menu</button>
+  <button data-tab="items"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Items</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="logic.js"></script>
+<script src="kai-cloud.js"></script>
+<script src="qrcode.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+(function(){
+var L=KHLogic, KC=KaiCloud, $=function(s){return document.querySelector(s);};
+var SKEY='kai.owner.v4';
+var EMU={auth:'http://'+'127.0.0.1:9199', firestore:'http://'+'127.0.0.1:8189'};
+var LOCALHOST=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+
+// ---------- saved state ----------
+// st = {cfg, homeId, profile:{ownerName,houseNo,ownerPhone}, config (draft or live copy), seenTs, lastCode}
+var st=read();
+function read(){ try{ var o=JSON.parse(localStorage.getItem(SKEY)||'null'); if(o) return o; }catch(e){} return {cfg:null, homeId:null, profile:{ownerName:'',houseNo:'',ownerPhone:''}, config:null, seenTs:0}; }
+function write(){ localStorage.setItem(SKEY,JSON.stringify(st)); }
+function defaultConfig(){ var d=L.defaultData(); return {items:d.items, dishes:d.dishes, groups:d.groups, sections:d.sections, plan:d.plan, settings:{maxOrder:800,maxWeek:2500}}; }
+if(!st.config) st.config=defaultConfig();
+if(!st.helpers) st.helpers={}; // code -> {name, phone, role}: labels typed by the owner, kept ONLY on this phone
+// config -> the v3 data shape logic.js works with
+function dataOf(){ var c=st.config; return L.validateData({version:2, homeId:st.homeId||'draft', items:c.items, dishes:c.dishes, groups:c.groups, sections:c.sections, plan:c.plan, settings:{phone:st.profile.ownerPhone, pin:'1234', voice:true, ownerName:st.profile.ownerName, waMode:'web', maxOrder:c.settings.maxOrder, maxWeek:c.settings.maxWeek}}); }
+
+function cfg(){
+  if(LOCALHOST && /[?&]emu=1/.test(location.search)) return {projectId:'demo-kai', apiKey:'demo-api-key-not-secret', emulator:true};
+  return st.cfg || (window.KAI_FIREBASE && window.KAI_FIREBASE.apiKey ? {projectId:KAI_FIREBASE.projectId, apiKey:KAI_FIREBASE.apiKey, googleClientId:KAI_FIREBASE.googleClientId, emulator:false} : null);
+}
+var cloud=null;
+function client(){ var c=cfg(); if(!c) return null; if(!cloud || cloud._pid!==c.projectId) { cloud=KC.Client({projectId:c.projectId, apiKey:c.apiKey, emulator:c.emulator?EMU:null, storage:localStorage, storageKey:'kai.owner.auth.'+c.projectId, owner:true, requestUri:location.origin+location.pathname}); cloud._pid=c.projectId; } return cloud; }
+function signedIn(){ var c=client(); return !!(c && c.signedIn()); }
+function linked(){ return !!(client() && signedIn() && st.homeId); }
+
+// ---------- live data from the cloud ----------
+var live={status:{items:{},done:{}}, orders:[], members:[], online:null, err:''}, pruned=false;
+// who asked: member uid -> the label the owner typed (kept on this phone), else the role
+function who(uid){ var m=live.members.filter(function(x){ return x._id===uid; })[0]; if(!m) return uid===(client()&&client().uid())?'You':'Helper (removed)'; if(m.role==='owner') return 'You';
+  var lab=st.helpers[m.code]; var r=(L.ROLES[m.role]||{}).en||m.role; return lab&&lab.name? lab.name+' ('+r+')' : r; }
+function secOf(id){ var d=dataOf(), it=L.byId(d.items,id); return it? L.sectionOf(d,it) : 'kitchen'; }
+function pull(){
+  var c=client(); if(!c || !signedIn() || !st.homeId) return Promise.resolve();
+  var secs=(st.config.sections||[{id:'kitchen'}]).map(function(x){ return x.id; });
+  if(!pruned){ pruned=true; c.pruneOrders(st.homeId).catch(function(){}); } // keep the cloud mailbox small (30 days)
+  return Promise.all([Promise.all(secs.map(function(sc){ return c.getStatus(st.homeId,sc); })), c.listOrders(st.homeId), c.getHome(st.homeId), c.listMembers(st.homeId)]).then(function(r){
+    var items={}, done={}; r[0].forEach(function(sd){ Object.keys(sd.items||{}).forEach(function(id){ items[id]=sd.items[id]; }); if(sd.done) Object.keys(sd.done).forEach(function(k){ done[k]=sd.done[k]; }); });
+    live.status={items:items, done:done}; live.orders=r[1]; live.members=r[3]; live.online=true; live.err='';
+    if(r[2] && !pendingSave){ st.config=r[2].config; st.profile={ownerName:r[2].ownerName, houseNo:r[2].houseNo, ownerPhone:r[2].ownerPhone}; write(); }
+    alertNew(); if(!typing()) render();
+  }).catch(function(e){ live.online=false; live.err=e.message; if(!typing()) render(); });
+}
+function typing(){ var a=document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
+// New order alert: banner + app badge + (when allowed, home-screen app only on iPhone) a notification.
+var lastAlerted=0;
+function alertNew(){
+  var newest=live.orders.filter(function(o){ return o.status==='sent'; });
+  var unseen=newest.filter(function(o){ return o.createdAt && o.createdAt.getTime()>(st.seenTs||0); });
+  var b=$('#ib'); b.textContent=unseen.length; b.classList.toggle('hide',!unseen.length);
+  try{ if(navigator.setAppBadge){ unseen.length? navigator.setAppBadge(unseen.length) : navigator.clearAppBadge(); } }catch(e){}
+  var top=unseen[0]; if(!top || top.createdAt.getTime()<=lastAlerted) return;
+  lastAlerted=top.createdAt.getTime();
+  toast('New order from Didi · '+top.lines.length+' items · ~'+L.rupees(top.total));
+  try{
+    if(window.Notification && Notification.permission==='granted' && document.visibilityState!=='visible' && navigator.serviceWorker)
+      navigator.serviceWorker.ready.then(function(reg){ reg.showNotification('Kai: new order',{body:top.lines.map(function(l){return l.en;}).join(', '), tag:'kai-order', icon:'icon-192.png'}); });
+  }catch(e){}
+}
+
+// Owner edits: saved locally at once, sent to the cloud a moment later.
+var pendingSave=null, saveState='';
+function changed(msg){
+  write(); if(msg) toast(msg);
+  if(!linked()) return;
+  clearTimeout(pendingSave); saveState='Saving…';
+  pendingSave=setTimeout(function(){
+    client().saveHome(st.homeId,{config:st.config, ownerName:st.profile.ownerName, houseNo:st.profile.houseNo, ownerPhone:st.profile.ownerPhone})
+      .then(function(){ pendingSave=null; saveState='Saved'; render(); }, function(e){ pendingSave=null; saveState='Not saved: '+e.message; render(); });
+  },700);
+}
+
+// ---------- helpers ----------
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function pic(o){ var m=/^img:([a-z0-9-]+)$/.exec(o.emoji||''); return '<span class="pic" aria-hidden="true">'+(m?'<img src="'+m[1]+'.svg" alt="">':esc(o.emoji||'•'))+'</span>'; }
+var tt; function toast(t){ var el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(tt); tt=setTimeout(function(){el.style.display='none';},3000); }
+function today(){ return L.dateKey(new Date()); }
+function timeAgo(d){ if(!d) return ''; var m=Math.round((Date.now()-d.getTime())/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+function waUrl(text){ return L.whatsappUrl(st.profile.ownerPhone,text,'web'); }
+
+// ---------- screens ----------
+var tab='today', menuDay=L.weekday(today()), openItem=null, code=null, codeErr='', newRole='cook';
+var TITLES={today:'Today', inbox:'Inbox', menu:'Menu', items:'Items', more:'More'};
+
+function notConnected(){
+  return '<div class="banner"><span class="ic">☁️</span><div><b>Not connected yet</b><p>Kai is not linked to a cloud project yet, so Didi\'s lists cannot reach you here. You can already set up the menu, items and limits; they are kept on this phone and sent up when you connect.</p></div></div>'+
+    '<div style="margin-top:12px"><button class="btn tint" data-go="more">Connect</button></div>';
+}
+function signInScreen(){
+  var c=cfg();
+  var h='<div class="banner"><span class="ic">👋</span><div><b>Sign in with Google</b><p>Your Google account keeps your home safe and lets you use Kai on a new phone. Helpers never need an account.</p></div></div>';
+  if(c.emulator) h+='<div style="margin-top:16px"><button class="btn" id="testsignin">Sign in (local test account)</button></div>';
+  else if(!c.googleClientId) h+='<p class="foot" style="color:var(--red)">The Google web client ID is missing. Paste it with the Firebase config in More › Firebase config.</p><div style="margin-top:12px"><button class="btn tint" data-go="more">Open config</button></div>';
+  else { h+='<div id="gbtn" style="display:flex;justify-content:center;margin-top:18px;min-height:44px"></div>'; setTimeout(loadGoogle,0); }
+  return h;
+}
+var gisLoaded=false;
+function loadGoogle(){
+  var c=cfg(); if(!c||!c.googleClientId) return;
+  function draw(){ try{ google.accounts.id.initialize({client_id:c.googleClientId, callback:function(r){ googleDone(r.credential); }, ux_mode:'popup'}); var el=document.getElementById('gbtn'); if(el) google.accounts.id.renderButton(el,{theme:matchMedia('(prefers-color-scheme: dark)').matches?'filled_black':'outline',size:'large',shape:'pill',text:'signin_with'}); }catch(e){ toast('Google sign-in could not load'); } }
+  if(gisLoaded && window.google) return draw();
+  var sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true; sc.onload=function(){ gisLoaded=true; draw(); }; sc.onerror=function(){ toast('No internet: Google sign-in did not load'); }; document.head.appendChild(sc);
+}
+function googleDone(idToken){
+  client().signInWithGoogle(idToken).then(function(){ toast('Signed in'); render(); pull(); }, function(e){ toast('Sign-in failed: '+e.message); });
+}
+function setupHome(){
+  var p=st.profile;
+  return '<h2>Create your home</h2><div class="list">'+
+    '<label class="row"><span class="t">Your name</span><span class="field"><input type="text" id="pname" placeholder="Rahul" value="'+esc(p.ownerName)+'"></span></label>'+
+    '<label class="row"><span class="t">House number</span><span class="field"><input type="text" id="phouse" placeholder="B-402" value="'+esc(p.houseNo)+'"></span></label>'+
+    '<label class="row"><span class="t">WhatsApp number</span><span class="field"><input type="tel" id="pphone" inputmode="tel" placeholder="98xxxxxxxx" value="'+esc(p.ownerPhone)+'"></span></label></div>'+
+    '<p class="foot">Didi sees your name and house number when she joins, so she knows which home it is. The number is the backup for her lists.</p>'+
+    '<div style="margin-top:16px"><button class="btn" id="mkhome">Create home</button></div>';
+}
+
+function renderToday(){
+  var d=dataOf(), k=today(), wd=L.weekday(k), h='';
+  if(!cfg()) h+=notConnected(); else if(!signedIn()) return signInScreen(); else if(!st.homeId) return setupHome();
+  var done=(live.status.done||{})[KC.dayField(k)]||{};
+  h+='<h2>Meals · '+L.DAYS[wd].en+'</h2><div class="list">';
+  L.MEALS.forEach(function(m){
+    var planned=L.byId(d.dishes,d.plan[wd][m]), cooked=done[m]?L.byId(d.dishes,done[m]):null, dish=cooked||planned;
+    h+='<div class="row ind">'+(dish?pic(dish):'<span class="pic">–</span>')+'<span class="t">'+esc(dish?dish.en:'Not planned')+'<span class="s">'+L.MEAL_NAMES[m].en+(dish?' · '+esc(dish.hi):'')+'</span></span>'+
+      (cooked?'<span class="check">✓ Cooked</span>':'<span class="muted small">Not yet</span>')+'</div>';
+  });
+  h+='</div>';
+  var items=live.status.items||{}, ids=Object.keys(items);
+  h+='<h2>Home · from your helpers</h2><div class="list">';
+  if(!ids.length) h+='<div class="row"><span class="t muted">Nothing finished or low.</span></div>';
+  ids.forEach(function(id){ var it=L.byId(d.items,id); if(!it) return; h+='<div class="row ind">'+pic(it)+'<span class="t">'+esc(it.en)+'<span class="s">'+esc(it.hi)+'</span></span><span class="pill '+items[id]+'">'+(items[id]==='khatam'?'Finished':'Low')+'</span></div>'; });
+  h+='</div>';
+  var wait=live.orders.filter(function(o){return o.status==='sent';}).length;
+  if(wait) h+='<div style="margin-top:16px"><button class="btn tint" data-go="inbox">'+wait+' order'+(wait>1?'s':'')+' waiting</button></div>';
+  if(linked()) h+='<p class="foot"><span class="dot '+(live.online?'on':live.online===false?'off':'')+'"></span>'+(live.online===false?'Offline: '+esc(live.err):'Linked · '+esc(st.profile.houseNo))+'</p>';
+  return h;
+}
+
+function storeGroups(o){
+  var out=[]; L.STORE_IDS.forEach(function(s){ var ls=o.lines.filter(function(l){return l.store===s;}); if(ls.length) out.push({store:s, lines:ls}); }); return out;
+}
+function renderInbox(){
+  if(!cfg()) return notConnected();
+  if(!signedIn()) return signInScreen();
+  if(!st.homeId) return setupHome();
+  var h='', d=dataOf(), spent=L.weekSpent({orders:KC.toLocalOrders(live.orders)},today());
+  h+='<div class="banner"><span class="ic">🧾</span><div><b>This week ~'+L.rupees(spent)+' of '+L.rupees(d.settings.maxWeek)+'</b><p>Per order max '+L.rupees(d.settings.maxOrder)+'. You order and pay in the app yourself; Kai never pays.</p></div></div>';
+  var mg=L.mergeOrders(live.orders,who);
+  if(mg.count){
+    h+='<h2>Shopping list · '+mg.count+' items · ~'+L.rupees(mg.total)+'</h2>';
+    mg.stores.forEach(function(g){
+      var u=g.store!=='other'? L.shopLinks(g.lines[0],g.store)[0] : null;
+      h+='<div class="list" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(L.STORES[g.store]||'Other')+'</b>'+(u?'<a class="small" href="'+esc(u.url)+'" target="_blank" rel="noopener">Open '+esc(u.name)+'</a>':'')+'</div>'+
+        g.lines.map(function(l){ return '<div class="row ind">'+pic(l)+'<span class="t">'+esc(l.en)+' · '+esc(L.fmtQty(l.qty,l.unit,'en'))+'<span class="s">'+esc(l.by.join(', '))+'</span></span><span class="pill '+l.status+'">'+(l.status==='sent'?'New':'Ordered')+'</span></div>'; }).join('')+'</div>';
+    });
+    h+='<div class="ord"><div class="acts" style="margin-top:0">'+(mg.stores.some(function(g){ return g.lines.some(function(l){ return l.status==='sent'; }); })?'<button class="btn" id="allord">Mark all ordered</button>':'')+'<button class="btn plain" id="alldel">Mark all delivered</button></div></div>'+
+      '<p class="foot">Same item from two helpers is listed once. Delivered sets the items back to "have it" on their phones.</p>';
+  }
+  if(!live.orders.length) h+='<h2>Orders</h2><div class="list"><div class="row"><span class="t muted">No lists from Didi yet. When she taps भेजो, it shows up here.</span></div></div>';
+  var sections=[['sent','New lists'],['ordered','Ordered'],['delivered','Delivered'],['cancelled','Cancelled']];
+  sections.forEach(function(sec){
+    var os=live.orders.filter(function(o){ return o.status===sec[0]; }); if(!os.length) return;
+    h+='<h2>'+sec[1]+'</h2>';
+    os.forEach(function(o){
+      var isNew=o.status==='sent' && o.createdAt && o.createdAt.getTime()>(st.seenTs||0);
+      h+='<div class="list ord'+(isNew?' new':'')+'" style="margin-bottom:12px"><div class="row" style="display:block;padding:14px 16px">'+
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>'+o.lines.length+' items · ~'+L.rupees(o.total)+'</b><span class="pill '+o.status+'">'+esc(o.status==='sent'?'New':o.status)+'</span></div>'+
+        '<div class="muted small">'+esc(who(o.by))+' · '+esc(timeAgo(o.createdAt))+(o.k?' · '+esc(L.prettyDate(o.k)):'')+'</div>';
+      storeGroups(o).forEach(function(g){
+        h+='<div class="lines"><b style="color:var(--label)">'+L.STORES[g.store]+'</b> · '+g.lines.map(function(l){return esc(l.en)+' '+esc(L.fmtQty(l.qty,l.unit,'en'));}).join(', ')+'</div>';
+      });
+      if(o.note) h+='<div class="lines">'+esc(o.note)+'</div>';
+      var links=storeGroups(o).map(function(g){ var u=L.shopLinks(g.lines[0],g.store)[0]; return '<a class="small" href="'+esc(u.url)+'" target="_blank" rel="noopener">Open '+esc(u.name)+'</a>'; }).join(' · ');
+      if(o.status==='sent'||o.status==='ordered') h+='<div class="lines">'+links+'</div>';
+      if(o.status==='sent') h+='<div class="acts"><button class="btn" data-os="ordered" data-oid="'+o._id+'">Mark ordered</button><button class="btn plain" data-os="delivered" data-oid="'+o._id+'">Delivered</button></div>';
+      if(o.status==='ordered') h+='<div class="acts"><button class="btn" data-os="delivered" data-oid="'+o._id+'">Mark delivered</button><button class="btn red" data-os="cancelled" data-oid="'+o._id+'">Not bought</button></div>';
+      h+='</div></div>';
+    });
+  });
+  return h;
+}
+
+function renderMenu(){
+  var d=dataOf(), h='', tw=L.weekday(today());
+  if(!cfg()) h+=notConnected();
+  h+='<h2>Day</h2><div class="days">'+L.DAYS.map(function(x,i){ return '<button data-day="'+i+'" class="'+(i===menuDay?'on':'')+(i===tw?' today':'')+'">'+x.en+'</button>'; }).join('')+'</div>';
+  h+='<h2>'+L.DAYS[menuDay].en+(menuDay===tw?' · today':'')+'</h2><div class="list">';
+  L.MEALS.forEach(function(m){
+    var cur=d.plan[menuDay][m], dish=L.byId(d.dishes,cur);
+    h+='<label class="row ind">'+(dish?pic(dish):'<span class="pic">–</span>')+'<span class="t">'+L.MEAL_NAMES[m].en+'<span class="s">'+esc(dish?dish.hi:'Kai picks')+'</span></span>'+
+      '<select data-plan="'+m+'" aria-label="'+L.MEAL_NAMES[m].en+'"><option value="">Kai picks</option>'+d.dishes.filter(function(x){return x.meals.indexOf(m)>=0;}).map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===cur?' selected':'')+'>'+esc(x.en)+'</option>'; }).join('')+'</select></label>';
+  });
+  h+='</div><p class="foot">Didi sees this dish first. If a key item is finished, or it was eaten in the last two days, Kai suggests another.</p>';
+  return h;
+}
+
+function renderItems(){
+  var d=dataOf(), h='';
+  if(!cfg()) h+=notConnected();
+  var on=L.didiItems(d).length;
+  h+='<p class="foot" style="margin-top:14px">Only items switched on appear on Didi\'s phone, always in the quantity you set. She cannot add items or change quantities. '+on+' of '+d.items.length+' on.</p>';
+  var lastSec=null;
+  d.groups.slice().sort(function(a,b){ return ((a.sec||'kitchen')==='kitchen'?0:1)-((b.sec||'kitchen')==='kitchen'?0:1); }).forEach(function(g){
+    var its=d.items.filter(function(it){return it.group===g.id;}); if(!its.length) return;
+    var sc=L.byId(d.sections,g.sec||'kitchen');
+    if(sc && sc!==lastSec){ lastSec=sc; h+='<h2 style="font-size:20px;font-weight:700;text-transform:none;color:var(--label);margin:30px 4px 0">'+esc(sc.en)+'<span class="muted" style="font-size:15px;font-weight:400"> · '+(sc.id==='kitchen'?'seen by Cook':'seen by Maid')+'</span></h2>'; }
+    h+='<h2>'+esc(g.en)+'</h2><div class="list">';
+    its.forEach(function(it){
+      var o=it.order, ok=L.orderOK(o), isOpen=openItem===it.id;
+      h+='<details class="item" data-it="'+esc(it.id)+'"'+(isOpen?' open':'')+'><summary class="row ind">'+pic(it)+'<span class="t">'+esc(it.en)+'<span class="s">'+(ok?esc(L.fmtQty(o.qty,o.unit,'en'))+' · '+L.rupees(o.price)+' · '+L.STORES[o.store]:esc(it.hi))+'</span></span>'+
+        '<button class="sw" role="switch" data-allow aria-checked="'+(o.allowed?'true':'false')+'" aria-label="Didi sees '+esc(it.en)+'"><span></span></button></summary>';
+      if(isOpen){
+        h+='<div class="sub-rows">'+
+          '<label class="row"><span class="t">Quantity</span><span class="field"><input type="number" inputmode="decimal" step="0.25" min="0.25" data-o="qty" value="'+esc(o.qty)+'"></span>'+
+          '<select data-o="unit" style="width:auto;flex:none">'+Object.keys(L.UNITS).map(function(u){return '<option value="'+u+'"'+(u===o.unit?' selected':'')+'>'+L.UNITS[u].en+'</option>';}).join('')+'</select></label>'+
+          '<label class="row"><span class="t">Price (₹, estimate)</span><span class="field"><input type="number" inputmode="numeric" min="1" data-o="price" value="'+esc(o.price||'')+'"></span></label>'+
+          '<label class="row"><span class="t">Max per week</span><span class="field"><input type="number" inputmode="decimal" min="0" step="0.25" data-o="maxWeek" placeholder="no limit" value="'+(o.maxWeek===null?'':esc(o.maxWeek))+'"></span></label>'+
+          '<div class="row"><div class="seg">'+L.STORE_IDS.map(function(s){return '<button data-store="'+s+'" class="'+(o.store===s?'on':'')+'">'+L.STORES[s]+'</button>';}).join('')+'</div></div></div>';
+      }
+      h+='</details>';
+    });
+    h+='</div>';
+  });
+  return h;
+}
+
+function qrSvg(text){
+  var q=qrcode(0,'M'); q.addData(text); q.make();
+  var n=q.getModuleCount(), p='';
+  for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) p+='M'+c+' '+r+'h1v1h-1z';
+  return '<svg viewBox="-2 -2 '+(n+4)+' '+(n+4)+'" role="img" aria-label="QR code for Didi"><path d="'+p+'" fill="#000"/></svg>';
+}
+function joinBase(){ return new URL('../join/', location.href).href; }
+function renderMore(){
+  var c=cfg(), d=dataOf(), h='';
+  if(c && signedIn() && st.homeId){
+    h+='<h2>Add a helper</h2>';
+    if(code){
+      var link=KC.joinLink(joinBase(),code.code,c);
+      h+='<div class="list"><div class="row" style="display:block;text-align:center"><div class="muted small">'+esc((st.helpers[code.code]&&st.helpers[code.code].name)||'Helper')+' · '+esc(L.ROLES[code.role].en)+'. She opens Kai › घर जोड़ो, or scans this with the phone camera</div><div class="code">'+code.code+'</div>'+
+        '<div class="qr">'+qrSvg(link)+'</div><div class="muted small">Works once. Expires '+code.expiresAt.toLocaleString('en-IN',{weekday:'short',hour:'numeric',minute:'2-digit'})+'.</div></div></div>'+
+        '<div style="margin-top:12px"><button class="btn tint" id="sharecode">Send link on WhatsApp</button><button class="btn plain" id="donecode">Done</button></div>';
+    }else{
+      h+='<div class="list"><div class="row"><div class="seg" id="roleseg">'+['cook','maid','both'].map(function(r){ return '<button data-role="'+r+'" class="'+(newRole===r?'on':'')+'">'+esc(L.ROLES[r].en)+'</button>'; }).join('')+'</div></div>'+
+        '<label class="row"><span class="t">Name</span><span class="field"><input type="text" id="didiname" placeholder="optional" maxlength="40"></span></label>'+
+        '<label class="row"><span class="t">Phone</span><span class="field"><input type="tel" id="didiphone" inputmode="tel" placeholder="optional" maxlength="15"></span></label></div>'+
+        '<p class="foot">'+esc(newRole==='cook'?'Cook sees the menu and kitchen items.':newRole==='maid'?'Maid sees cleaning and home items only, no menu.':'Sees the menu, kitchen and cleaning items.')+' Name and phone are labels for you; they stay on this phone and are never used to sign in.</p>'+
+        '<div style="margin-top:12px"><button class="btn" id="mkcode">Make join code</button></div>'+(codeErr?'<p class="foot" style="color:var(--red)">'+esc(codeErr)+'</p>':'');
+    }
+    var ms=live.members.filter(function(m){return m.role!=='owner';});
+    h+='<h2>Helpers</h2><div class="list">'+(ms.length?ms.map(function(m){ var lab=st.helpers[m.code]||{}; return '<div class="row"><span class="t">'+esc(lab.name||'Helper')+'<span class="s">'+esc((L.ROLES[m.role]||{}).en||m.role)+(lab.phone?' · '+esc(lab.phone):'')+' · joined '+esc(timeAgo(m.joinedAt))+'</span></span><button class="link" style="color:var(--red)" data-rm="'+esc(m._id)+'">Remove</button></div>'; }).join(''):'<div class="row"><span class="t muted">Nobody yet.</span></div>')+'</div>';
+  }
+  var s=d.settings;
+  h+='<h2>Order limits</h2><div class="list">'+
+    '<label class="row"><span class="t">Max per order (₹)</span><span class="field"><input type="number" inputmode="numeric" min="1" id="capo" value="'+s.maxOrder+'"></span></label>'+
+    '<label class="row"><span class="t">Max per week (₹)</span><span class="field"><input type="number" inputmode="numeric" min="1" id="capw" value="'+s.maxWeek+'"></span></label></div>'+
+    '<p class="foot">Didi\'s list never goes over these. The cloud also refuses a list above the per-order limit.</p>';
+  if(st.homeId){
+    var p=st.profile;
+    h+='<h2>Home</h2><div class="list">'+
+      '<label class="row"><span class="t">Your name</span><span class="field"><input type="text" id="pname" value="'+esc(p.ownerName)+'"></span></label>'+
+      '<label class="row"><span class="t">House number</span><span class="field"><input type="text" id="phouse" value="'+esc(p.houseNo)+'"></span></label>'+
+      '<label class="row"><span class="t">WhatsApp number</span><span class="field"><input type="tel" id="pphone" inputmode="tel" value="'+esc(p.ownerPhone)+'"></span></label></div>'+
+      '<p class="foot">Backup: Didi\'s phone can also send the list to this number on WhatsApp or SMS.</p>';
+    h+='<h2>Alerts</h2><div class="list"><div class="row"><span class="t">New-order alerts<span class="s">'+alertText()+'</span></span>'+(window.Notification&&Notification.permission!=='granted'?'<button class="link" id="notif">Turn on</button>':'')+'</div></div>';
+  }
+  h+='<h2>Connection</h2><div class="list"><div class="row"><span class="t"><span class="dot '+(c?(live.online===false?'off':'on'):'')+'"></span>'+(c?'Linked to '+esc(c.projectId)+(c.emulator?' (local test)':''):'Not connected yet')+(signedIn()&&client().email()?'<span class="s">'+esc(client().email())+'</span>':'')+'<span class="s">'+(saveState?esc(saveState):(c?'Firebase, free Spark plan':'Paste the config from Firebase below'))+'</span></span></div></div>';
+  if(!(LOCALHOST && /[?&]emu=1/.test(location.search))){
+    h+='<h2>Firebase config</h2><textarea id="cfgtext" placeholder="Paste the firebaseConfig block from the Firebase console here, and the Google Web client ID (…apps.googleusercontent.com) on the next line">'+esc(st.cfg?JSON.stringify(st.cfg,null,1):'')+'</textarea>'+
+      '<div style="margin-top:12px"><button class="btn" id="savecfg">Save config</button>'+(st.cfg?'<button class="btn red" id="clearcfg">Disconnect this phone</button>':'')+'</div>'+
+      '<p class="foot">Only apiKey, projectId and the Google web client ID are used. They are public by design; the security rules decide who can read and write.</p>';
+  }
+  return h;
+}
+function alertText(){
+  var standalone=window.navigator.standalone===true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if(!standalone && /iPhone|iPad/.test(navigator.userAgent)) return 'Add Kai to the Home Screen first (Share › Add to Home Screen)';
+  if(!window.Notification) return 'Not supported here; the Inbox badge and banner still show';
+  if(Notification.permission==='granted') return 'On while Kai is open or in the background';
+  if(Notification.permission==='denied') return 'Blocked in Settings';
+  return 'Off';
+}
+
+function render(){
+  document.querySelectorAll('#tabbar [data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
+  $('#title').textContent=TITLES[tab];
+  var k=today(), p=st.profile;
+  $('#subtitle').textContent= tab==='today' ? L.DAYS[L.weekday(k)].en+', '+L.prettyDate(k)+(p.houseNo?' · '+p.houseNo:'') : (p.houseNo?'Kai · '+p.houseNo:'Kai');
+  var f={today:renderToday, inbox:renderInbox, menu:renderMenu, items:renderItems, more:renderMore}[tab];
+  var active=document.activeElement && document.activeElement.id;
+  $('#main').innerHTML=f();
+  if(active && $('#'+active) && /INPUT|TEXTAREA/.test($('#'+active).tagName)) $('#'+active).focus();
+  if(tab==='inbox' && live.orders.length){ var top=live.orders[0]; if(top.createdAt && top.createdAt.getTime()>(st.seenTs||0)){ setTimeout(function(){ st.seenTs=top.createdAt.getTime(); write(); alertNew(); },1500); } }
+}
+function go(t){ tab=t; render(); window.scrollTo(0,0); if(t==='more') loadMembers(); }
+function loadMembers(){ var c=client(); if(c && st.homeId) c.listMembers(st.homeId).then(function(m){ live.members=m; if(tab==='more' && !document.activeElement.matches('input,textarea')) render(); }).catch(function(){}); }
+
+// ---------- events ----------
+$('#tabbar').addEventListener('click',function(e){ var b=e.target.closest('[data-tab]'); if(b) go(b.dataset.tab); });
+function item(el){ var d=el.closest('[data-it]'); return d? L.byId(st.config.items,d.dataset.it) : null; }
+function setOrder(it,patch){
+  var o={}; for(var f in it.order) o[f]=it.order[f]; for(var x in patch) o[x]=patch[x];
+  var n=L.normOrder(o,it.id), refused=o.allowed && !n.allowed;
+  it.order=n; openItem=it.id; changed(refused?'':'Saved'); render();
+  if(refused) toast('Set quantity and price first');
+}
+$('#main').addEventListener('click',function(e){
+  var t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.go){ go(t.dataset.go); return; }
+  if(t.dataset.day!==undefined){ menuDay=+t.dataset.day; render(); return; }
+  if(t.dataset.allow!==undefined){ e.preventDefault(); var ia=item(t); if(ia) setOrder(ia,{allowed:!ia.order.allowed}); return; }
+  if(t.dataset.store){ e.preventDefault(); var it=item(t); if(it) setOrder(it,{store:t.dataset.store}); return; }
+  if(t.dataset.os){
+    var o=live.orders.filter(function(x){return x._id===t.dataset.oid;})[0]; if(!o) return;
+    if(t.dataset.os==='cancelled' && !confirm('Mark as not bought? It stops counting for this week.')) return;
+    t.disabled=true;
+    client().setOrderStatus(st.homeId,o._id,t.dataset.os,o.lines,secOf).then(function(){ toast(t.dataset.os==='delivered'?'Delivered. Items are back to "have it".':'Marked '+t.dataset.os); return pull(); }, function(e){ toast('Not saved: '+e.message); t.disabled=false; });
+    return;
+  }
+  if(t.id==='mkhome'){
+    st.profile={ownerName:$('#pname').value.trim(), houseNo:$('#phouse').value.trim(), ownerPhone:$('#pphone').value.trim()};
+    if(!st.profile.ownerName || !st.profile.houseNo){ toast('Add your name and house number'); return; }
+    write(); t.disabled=true; t.textContent='Creating…';
+    client().createHome({ownerName:st.profile.ownerName, houseNo:st.profile.houseNo, ownerPhone:st.profile.ownerPhone, config:st.config})
+      .then(function(id){ st.homeId=id; write(); toast('Home created'); go('more'); pull(); }, function(e){ toast('Could not create: '+e.message); render(); });
+    return;
+  }
+  if(t.dataset.role){ newRole=t.dataset.role; render(); return; }
+  if(t.id==='mkcode'){
+    codeErr=''; t.disabled=true;
+    var label={name:($('#didiname').value||'').trim().slice(0,40), phone:($('#didiphone').value||'').trim().slice(0,15), role:newRole};
+    client().makeJoinCode(st.homeId,{ownerName:st.profile.ownerName, houseNo:st.profile.houseNo, role:newRole})
+      .then(function(r){ st.helpers[r.code]=label; write(); code=r; render(); }, function(e){ codeErr='Could not make a code: '+e.message; render(); });
+    return;
+  }
+  if(t.id==='testsignin'){ client().signInWithGoogle(JSON.stringify({sub:'test-owner', email:'owner@example.com', email_verified:true})).then(function(){ render(); pull(); }, function(e){ toast(e.message); }); return; }
+  if(t.id==='allord'||t.id==='alldel'){
+    var mg=L.mergeOrders(live.orders,who), st2=t.id==='allord'?'ordered':'delivered';
+    if(st2==='delivered' && !confirm('Mark all '+mg.count+' items delivered? They go back to "have it" on the helpers\' phones.')) return;
+    t.disabled=true;
+    var lines=[]; mg.stores.forEach(function(g){ lines=lines.concat(g.lines); });
+    client().setOrderStatus(st.homeId,mg.orderIds,st2,lines,secOf).then(function(){ toast(st2==='delivered'?'Delivered. Items are back to "have it".':'Marked ordered'); return pull(); }, function(e){ toast('Not saved: '+e.message); t.disabled=false; });
+    return;
+  }
+  if(t.id==='sharecode'){
+    var link=KC.joinLink(joinBase(),code.code,cfg());
+    var msg='Kai: घर '+st.profile.houseNo+' से जुड़ने के लिए यह लिंक खोलो / Open to join: '+link+'\nCode: '+code.code;
+    var ph=(st.helpers[code.code]||{}).phone||'';
+    if(ph) location.href=L.whatsappUrl(ph,msg,'web'); else if(navigator.share) navigator.share({text:msg}).catch(function(){}); else location.href=L.whatsappUrl('',msg,'web');
+    return;
+  }
+  if(t.id==='donecode'){ code=null; loadMembers(); render(); return; }
+  if(t.dataset.rm){ if(confirm('Remove Didi from this home? Her phone stops seeing it.')) client().removeMember(st.homeId,t.dataset.rm).then(function(){ toast('Removed'); loadMembers(); }, function(e){ toast(e.message); }); return; }
+  if(t.id==='notif'){ Notification.requestPermission().then(function(){ render(); }); return; }
+  if(t.id==='savecfg'){
+    try{ var c=KC.parseConfig($('#cfgtext').value); st.cfg={projectId:c.projectId, apiKey:c.apiKey, googleClientId:c.googleClientId||'', emulator:false}; cloud=null; write(); toast('Connected to '+c.projectId); go('today'); pull(); }
+    catch(err){ toast('That does not look like a Firebase config'); }
+    return;
+  }
+  if(t.id==='clearcfg'){ if(confirm('Disconnect this phone? Your home stays in the cloud, but this phone forgets how to reach it.')){ if(client()) client().signOut(); st.cfg=null; st.homeId=null; cloud=null; write(); render(); } return; }
+});
+$('#main').addEventListener('toggle',function(e){ var d=e.target; if(d.dataset && d.dataset.it){ if(d.open && openItem!==d.dataset.it){ openItem=d.dataset.it; render(); } else if(!d.open && openItem===d.dataset.it){ openItem=null; } } },true);
+$('#main').addEventListener('change',function(e){
+  var t=e.target, it=item(t), c=st.config;
+  if(t.dataset.plan){ c.plan[menuDay][t.dataset.plan]=t.value; changed('Saved'); render(); return; }
+  if(it && t.dataset.o){ var v=t.value.trim(), p={}; if(t.dataset.o==='unit') p.unit=v; else if(t.dataset.o==='maxWeek') p.maxWeek=v===''?null:+v; else p[t.dataset.o]=+v; setOrder(it,p); return; }
+  if(t.id==='capo'||t.id==='capw'){
+    var mo=Math.round(+$('#capo').value), mw=Math.round(+$('#capw').value);
+    if(!(mo>0&&mw>0) || mo>mw){ toast('Per order must be 1 or more and not above the weekly limit'); render(); return; }
+    c.settings.maxOrder=mo; c.settings.maxWeek=mw; changed('Limits saved'); return;
+  }
+  if(st.homeId && (t.id==='pname'||t.id==='phouse'||t.id==='pphone')){
+    st.profile={ownerName:$('#pname').value.trim(), houseNo:$('#phouse').value.trim(), ownerPhone:$('#pphone').value.trim()}; changed('Saved');
+  }
+});
+
+// Poll while open: every 30 s, and at once when the app comes back to the front.
+setInterval(function(){ if(document.visibilityState==='visible') pull(); },30000);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') pull(); });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+render(); pull();
+window.KO={go:go,pull:pull,state:function(){return st;},live:function(){return live;},setCode:function(c){code=c;render();}};
+})();
+</script>
+</body>
+</html>
