@@ -1,47 +1,55 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Kai · घर से जुड़ो</title>
+<title>Kai</title>
 <style>
-:root{--bg:#F2F2F7;--card:#fff;--ink:#000;--sub:#6C6C70;--blue:#007AFF}
-@media (prefers-color-scheme: dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--sub:#98989F;--blue:#0A84FF}}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Noto Sans Devanagari",system-ui,sans-serif;font-size:18px;line-height:1.4}
-main{max-width:480px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 32px}
-h1{font-size:32px;margin:0 0 4px}
-.card{background:var(--card);border-radius:14px;padding:20px;margin-top:18px;text-align:center}
-.code{font-size:48px;font-weight:700;letter-spacing:.18em}
-a.btn{display:block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:20px;border-radius:14px;padding:18px;margin-top:18px;text-align:center}
+:root{--bg:#F5F7F5;--card:#fff;--ink:#171C1A;--sub:#444D48;--acc:#2B6B5A}
+@media (prefers-color-scheme: dark){:root{--bg:#101412;--card:#1B211E;--ink:#E1E7E3;--sub:#B4BDB8;--acc:#8FD3BB}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;font-size:18px;line-height:1.5}
+main{max-width:480px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 20px 32px}
+h1{font-size:32px;margin:0 0 8px}
+.card{background:var(--card);border-radius:28px;padding:20px;margin-top:18px;text-align:center}
+.code{font-size:44px;font-weight:700;letter-spacing:.18em}
+a.btn{display:block;background:var(--acc);color:var(--bg);text-decoration:none;font-weight:700;font-size:20px;border-radius:999px;padding:18px;margin-top:16px;text-align:center}
+a.btn.t{background:transparent;color:var(--acc);border:2px solid var(--acc)}
 p{color:var(--sub);margin:8px 0}
 </style>
 </head>
 <body>
 <main>
   <h1>Kai</h1>
-  <p>दीदी की रसोई · घर से जुड़ो</p>
   <div id="ok" hidden>
-    <a class="btn" id="open" href="#">Kai ऐप में खोलो<br><span style="font-weight:500;font-size:15px">Open in the Kai app</span></a>
-    <div class="card"><p>या Kai ऐप में "घर जोड़ो" दबाकर यह कोड लिखो</p><div class="code" id="code"></div><p>Or type this code in Kai › घर जोड़ो</p></div>
-    <p id="iphone" hidden>This link is for the kitchen Android phone with the Kai app. On the iPhone, use the Owner app.</p>
+    <p id="lead"></p>
+    <div class="card"><div class="code" id="code"></div></div>
+    <a class="btn" id="open" href="#"></a>
+    <a class="btn t" id="web" href="#"></a>
   </div>
-  <div id="bad" class="card" hidden><p>यह लिंक पूरा नहीं है। मालिक से नया QR या लिंक लो।<br>This join link is incomplete. Ask the owner for a new one.</p></div>
+  <div id="bad" class="card" hidden><p id="badt"></p></div>
 </main>
 <script>
-// The join data sits after "#", so it never reaches the web server. This page only hands it to the app.
+// The join data sits after "#", so it never reaches the web server. One language at a time: the one chosen in Kai.
 (function(){
+  var T={
+    en:{lead:'Join a home with this code.',open:'Open in the Kai app',web:'Open in the browser',bad:'This join link is incomplete. Ask the owner for a new one.'},
+    hi:{lead:'इस कोड से घर से जुड़ें।',open:'Kai ऐप में खोलें',web:'ब्राउज़र में खोलें',bad:'यह लिंक पूरा नहीं है। मालिक से नया लिंक माँगें।'},
+    ne:{lead:'यो कोडबाट घरमा जोडिनुहोस्।',open:'Kai एपमा खोल्नुहोस्',web:'ब्राउजरमा खोल्नुहोस्',bad:'यो लिंक पूरा छैन। मालिकसँग नयाँ लिंक माग्नुहोस्।'}
+  };
+  var lang='en'; try{ var s=JSON.parse(localStorage.getItem('kai.v6')||'null'); if(s&&T[s.lang]) lang=s.lang; }catch(e){}
+  document.documentElement.lang=lang; var t=T[lang];
   var h=location.hash.replace(/^#/,''), q={};
   h.split('&').forEach(function(kv){ var p=kv.split('='); if(p.length===2) q[p[0]]=decodeURIComponent(p[1]); });
   var okCode=/^[A-HJ-NP-Z2-9]{6}$/.test(q.c||''), okP=/^[a-z0-9-]{4,40}$/.test(q.p||''), okK=/^[A-Za-z0-9_-]{20,60}$/.test(q.k||'');
-  if(!(okCode&&okP&&okK)){ document.getElementById('bad').hidden=false; return; }
+  if(!(okCode&&okP&&okK)){ document.getElementById('badt').textContent=t.bad; document.getElementById('bad').hidden=false; return; }
   var data='c='+q.c+'&p='+q.p+'&k='+q.k+(q.e==='1'?'&e=1':'');
-  document.getElementById('ok').hidden=false;
-  document.getElementById('code').textContent=q.c;
-  // Android Chrome opens the installed Kai app through an intent link; kai://join is the app's own link.
+  document.getElementById('lead').textContent=t.lead; document.getElementById('open').textContent=t.open; document.getElementById('web').textContent=t.web;
+  document.getElementById('ok').hidden=false; document.getElementById('code').textContent=q.c;
+  // Android Chrome opens the installed Kai app through an intent link; the browser link opens the same app on the web.
   document.getElementById('open').href='intent://join?'+data+'#Intent;scheme=kai;package=in.kai.kitchen;end';
-  if(/iPhone|iPad/.test(navigator.userAgent)) document.getElementById('iphone').hidden=false;
+  document.getElementById('web').href='../#'+data;
 })();
 </script>
 </body>

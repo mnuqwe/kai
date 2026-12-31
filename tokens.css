@@ -2,7 +2,7 @@
    Drop-in: <link rel="stylesheet" href="tokens.css">. Light/dark follows the system;
    add data-theme="light|dark" on <html> to force one. No yellow/marigold anywhere. */
 
-@font-face{font-family:"Google Sans Flex";src:url("fonts/GoogleSansFlex-var.ttf") format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Google Sans Flex";src:url("fonts/GoogleSansFlex-var.ttf") format("truetype");font-weight:1 1000;font-display:swap}
 @font-face{font-family:"Noto Sans Devanagari";src:url("fonts/NotoSansDevanagari-500.ttf") format("truetype");font-weight:400 600;font-display:swap}
 @font-face{font-family:"Noto Sans Devanagari";src:url("fonts/NotoSansDevanagari-700.ttf") format("truetype");font-weight:700 800;font-display:swap}
 
@@ -47,28 +47,21 @@
   --kai-ease-emph-decel:cubic-bezier(.05,.7,.1,1);
   --kai-ease-emph-accel:cubic-bezier(.3,0,.8,.15);
   --kai-d-short2:100ms; --kai-d-short4:200ms; --kai-d-medium2:300ms; --kai-d-medium4:400ms; --kai-d-long2:500ms;
-  /* Springs sampled into linear(): spatial = move/size/shape, effects = colour/opacity.
-     "standard" values are the Material Components springs (damping .9 / 1). "bounce" values
-     (damping .6) are the Expressive feel; they are NOT read from an official page (see spec),
-     use them only for select-morph and celebration. */
-  --kai-spring-fast-spatial: linear(0, 0.015, 0.053, 0.107, 0.171, 0.24, 0.311, 0.382, 0.45, 0.515, 0.575, 0.631, 0.681, 0.726, 0.766, 0.802, 0.833, 0.86, 0.884, 0.904, 0.921, 0.936, 0.948, 0.959, 0.967, 0.974, 0.98, 0.985, 0.989, 0.992, 0.995, 0.997, 1);
-  --kai-dur-fast-spatial: 155ms; /* damping 0.9, stiffness 1400 */
-  --kai-spring-fast-effects: linear(0, 0.027, 0.09, 0.174, 0.265, 0.356, 0.443, 0.523, 0.595, 0.658, 0.714, 0.761, 0.802, 0.836, 0.865, 0.889, 0.909, 0.926, 0.939, 0.951, 0.96, 0.967, 0.974, 0.979, 0.983, 0.986, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 1);
-  --kai-dur-fast-effects: 130ms; /* damping 1, stiffness 3800 */
-  --kai-spring-default-spatial: linear(0, 0.014, 0.051, 0.103, 0.166, 0.233, 0.303, 0.373, 0.44, 0.504, 0.564, 0.619, 0.67, 0.715, 0.756, 0.792, 0.824, 0.852, 0.876, 0.897, 0.915, 0.93, 0.943, 0.954, 0.964, 0.971, 0.978, 0.983, 0.987, 0.99, 0.993, 0.995, 1);
-  --kai-dur-default-spatial: 215ms; /* damping 0.9, stiffness 700 */
-  --kai-spring-default-effects: linear(0, 0.028, 0.094, 0.18, 0.273, 0.367, 0.455, 0.535, 0.607, 0.671, 0.725, 0.772, 0.812, 0.845, 0.873, 0.896, 0.915, 0.931, 0.944, 0.955, 0.964, 0.971, 0.976, 0.981, 0.985, 0.988, 0.99, 0.992, 0.994, 0.995, 0.996, 0.997, 1);
-  --kai-dur-default-effects: 205ms; /* damping 1, stiffness 1600 */
-  --kai-spring-slow-spatial: linear(0, 0.014, 0.052, 0.104, 0.167, 0.235, 0.305, 0.375, 0.443, 0.507, 0.567, 0.622, 0.672, 0.718, 0.758, 0.794, 0.826, 0.854, 0.878, 0.899, 0.917, 0.932, 0.945, 0.955, 0.965, 0.972, 0.978, 0.983, 0.988, 0.991, 0.994, 0.996, 1);
-  --kai-dur-slow-spatial: 330ms; /* damping 0.9, stiffness 300 */
-  --kai-spring-slow-effects: linear(0, 0.027, 0.091, 0.175, 0.267, 0.359, 0.446, 0.526, 0.598, 0.662, 0.717, 0.764, 0.804, 0.838, 0.867, 0.891, 0.911, 0.927, 0.941, 0.952, 0.961, 0.968, 0.974, 0.979, 0.983, 0.987, 0.989, 0.991, 0.993, 0.994, 0.996, 0.996, 1);
-  --kai-dur-slow-effects: 285ms; /* damping 1, stiffness 800 */
-  --kai-spring-bounce-fast: linear(0, 0.04, 0.14, 0.274, 0.423, 0.57, 0.705, 0.821, 0.915, 0.988, 1.039, 1.072, 1.089, 1.095, 1.091, 1.082, 1.07, 1.056, 1.042, 1.029, 1.018, 1.009, 1.002, 0.997, 0.993, 0.992, 0.991, 0.991, 0.992, 0.993, 0.995, 0.996, 1);
-  --kai-dur-bounce-fast: 340ms; /* damping 0.6, stiffness 800 */
-  --kai-spring-bounce-default: linear(0, 0.04, 0.141, 0.276, 0.425, 0.572, 0.707, 0.823, 0.918, 0.989, 1.04, 1.073, 1.09, 1.095, 1.091, 1.082, 1.069, 1.055, 1.041, 1.028, 1.017, 1.008, 1.001, 0.996, 0.993, 0.992, 0.991, 0.991, 0.992, 0.993, 0.995, 0.996, 1);
-  --kai-dur-bounce-default: 495ms; /* damping 0.6, stiffness 380 */
-  --kai-spring-bounce-slow: linear(0, 0.04, 0.14, 0.274, 0.423, 0.57, 0.705, 0.821, 0.915, 0.988, 1.039, 1.072, 1.089, 1.095, 1.091, 1.082, 1.07, 1.056, 1.042, 1.029, 1.018, 1.009, 1.002, 0.997, 0.993, 0.992, 0.991, 0.991, 0.992, 0.993, 0.995, 0.996, 1);
-  --kai-dur-bounce-slow: 680ms; /* damping 0.6, stiffness 200 */}
+  /* Motion: the official M3 Expressive spring -> cubic-bezier conversion for the web
+     (m3.material.io/styles/motion/overview/specs, "Convert springs to curves"). Plain cubic-bezier works in every
+     WebView; v5 used linear() springs, which an old WebView drops, and the whole animation with it. */
+  --kai-spring-fast-spatial: cubic-bezier(.42,1.67,.21,.90);   --kai-dur-fast-spatial: 350ms;
+  --kai-spring-default-spatial: cubic-bezier(.38,1.21,.22,1);  --kai-dur-default-spatial: 500ms;
+  --kai-spring-slow-spatial: cubic-bezier(.39,1.29,.35,.98);   --kai-dur-slow-spatial: 650ms;
+  --kai-spring-fast-effects: cubic-bezier(.31,.94,.34,1);      --kai-dur-fast-effects: 150ms;
+  --kai-spring-default-effects: cubic-bezier(.34,.80,.34,1);   --kai-dur-default-effects: 200ms;
+  --kai-spring-slow-effects: cubic-bezier(.34,.88,.34,1);      --kai-dur-slow-effects: 300ms;
+  /* the three spatial springs already overshoot, so "bounce" is the same curve */
+  --kai-spring-bounce-fast: var(--kai-spring-fast-spatial);    --kai-dur-bounce-fast: 350ms;
+  --kai-spring-bounce-default: var(--kai-spring-default-spatial); --kai-dur-bounce-default: 500ms;
+  --kai-spring-bounce-slow: var(--kai-spring-slow-spatial);    --kai-dur-bounce-slow: 650ms;
+}
+
 
 /* ---- dark ---- */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){

@@ -29,11 +29,11 @@
   border-radius var(--kai-dur-default-spatial) var(--kai-spring-default-spatial),background-color var(--kai-dur-default-effects) var(--kai-spring-default-effects)}
 .kai-act .lab{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;transition:opacity var(--kai-dur-fast-effects) linear}
 .kai-act .kai-spin,.kai-act .kai-tick{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;width:28px;height:28px;opacity:0}
-.kai-act .kai-spin{border:3.5px solid currentColor;border-right-color:transparent;border-radius:50%;box-sizing:border-box}
+.kai-act .kai-spin{background:currentColor;clip-path:circle(50%)}
 .kai-act .kai-tick{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .kai-act.is-busy,.kai-act.is-ok{width:56px!important;min-width:56px!important;flex:0 0 56px!important;padding:0!important;height:56px!important;min-height:56px!important;border-radius:50%!important}
 .kai-act.is-busy .lab,.kai-act.is-ok .lab{opacity:0}
-.kai-act.is-busy .kai-spin{opacity:1;animation:kai-spin 900ms linear infinite}
+.kai-act.is-busy .kai-spin{opacity:1;animation:kai-morph-cycle 2.4s var(--kai-spring-default-spatial) infinite}
 .kai-act.is-ok .kai-tick{opacity:1;animation:kai-pop var(--kai-dur-bounce-default) var(--kai-spring-bounce-default) both}
 @keyframes kai-spin{to{transform:rotate(360deg)}}
 
@@ -50,7 +50,7 @@
   .kai-load{animation:none;clip-path:circle(50%);opacity:.9}
   .kai-wave.on{animation:kai-pulse 1.6s linear infinite}
   .kai-act,.kai-tile{transition:background-color 100ms linear}
-  .kai-act.is-busy .kai-spin{animation:kai-pulse 1.2s linear infinite}
+  .kai-act.is-busy .kai-spin{animation:kai-pulse 1.2s linear infinite;clip-path:circle(50%)}
   .kai-act.is-ok .kai-tick{animation:none}
   .kai-rise>*{animation:kai-fade 150ms linear both;animation-delay:0s}
 }

@@ -1,9 +1,9 @@
 {
   "name": "Kai",
   "short_name": "Kai",
-  "description": "Kitchen helper: what to cook today, what is finished, send the list.",
-  "lang": "hi",
-  "start_url": "./index.html",
+  "description": "Kai: a home helper app for owners, cooks and maids.",
+  "lang": "en",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

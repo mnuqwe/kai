@@ -1,4 +1,4 @@
-// Kai cloud link (v4). Shared by the Owner app and the Didi app. No SDK, no dependencies:
+// Kai cloud link (v4, v6: owner photo, Nepali names). Shared by the Owner app and the Didi app. No SDK, no dependencies:
 // Firebase Auth (anonymous) and Cloud Firestore over their REST APIs with fetch().
 // Works against the real project (Spark plan) or the Firebase Local Emulator Suite.
 // Security lives in firestore.rules, not here: this file is only a client.
@@ -179,6 +179,7 @@ var KaiCloud = (function () {
         var id = makeId(20);
         var doc = { ownerUid: uid, ownerName: String(h.ownerName || '').slice(0, 60), houseNo: String(h.houseNo || '').slice(0, 30),
           ownerPhone: String(h.ownerPhone || '').slice(0, 20), config: h.config };
+        if (h.ownerPhoto) doc.ownerPhoto = String(h.ownerPhoto).slice(0, 30000); // small JPEG data URL, shown on the helper's home card
         return commit([
           w('homes/' + id, doc, { create: true, now: ['createdAt', 'updatedAt'] }),
           w('homes/' + id + '/members/' + uid, { role: 'owner' }, { create: true, now: ['joinedAt'] })
@@ -188,7 +189,7 @@ var KaiCloud = (function () {
     function getHome(homeId) { return getDoc('homes/' + homeId); }
     // Owner: change name / house / phone / config (items, dishes, plan, caps).
     function saveHome(homeId, patch) {
-      var keys = Object.keys(patch).filter(function (k) { return ['ownerName', 'houseNo', 'ownerPhone', 'config'].indexOf(k) >= 0; });
+      var keys = Object.keys(patch).filter(function (k) { return ['ownerName', 'houseNo', 'ownerPhone', 'config', 'ownerPhoto'].indexOf(k) >= 0; });
       var data = {}; keys.forEach(function (k) { data[k] = patch[k]; });
       return commit([w('homes/' + homeId, data, { mask: keys, now: ['updatedAt'], exists: true })]);
     }
@@ -239,7 +240,7 @@ var KaiCloud = (function () {
     function sendOrder(homeId, o) {
       return signIn().then(function (uid) {
         var id = makeId(20);
-        var doc = { no: o.no || 0, k: o.k, lines: o.lines.map(function (l) { return { id: l.id, hi: l.hi, en: l.en, emoji: l.emoji || '', qty: l.qty, unit: l.unit, price: l.price, store: l.store }; }),
+        var doc = { no: o.no || 0, k: o.k, lines: o.lines.map(function (l) { return { id: l.id, hi: l.hi || '', en: l.en || '', ne: l.ne || '', emoji: l.emoji || '', qty: l.qty, unit: l.unit, price: l.price, store: l.store }; }),
           total: o.total, status: 'sent', by: uid, sec: o.sec || 'all', note: String(o.note || '').slice(0, 500) };
         return commit([w('homes/' + homeId + '/orders/' + id, doc, { create: true, now: ['createdAt'] })]).then(function () { return id; });
       });
