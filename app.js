@@ -210,7 +210,7 @@ V.reg = function () {
   if (owner) h += googleBlock();
   h += '<label class="photo" data-s>' + '<span id="phav">' + avatar(S.me.photo, S.me.name, 'xl') + '</span><span><b style="font:600 17px/1.4 var(--kai-font);display:block">' + esc(S.me.photo ? t('change_photo') : t('add_photo')) + '</b><span class="cap">' + esc(t('optional')) + '</span></span><input type="file" accept="image/*" id="photo"></label>';
   h += field('f-name', t('f_name'), S.me.name, '', 'text');
-  if (owner) h += field('f-house', t('f_house'), S.me.house, t('ph_house'), 'text');
+  if (owner) h += field('f-house', t('f_house'), S.me.house, t('ph_house'), 'text') + field('f-wa', t('f_wa') + (cfg() ? ' (' + t('optional') + ')' : ''), S.me.phone, '', 'tel', cfg() ? '' : t('wa_note'));
   else h += field('f-phone', t('f_phone') + ' (' + t('optional') + ')', S.me.phone, '', 'tel', t('phone_note'));
   h += '<div id="regerr" class="err" role="alert"></div>';
   return { title: '', back: true, html: h, dock: '<div class="act"><button class="btn primary" data-a="reg-go" id="reggo">' + esc(t('cont')) + '</button></div>', after: function () { if (owner) loadGoogle(); } };
@@ -235,16 +235,17 @@ function readPhoto(file) {
 function regGo(btn) {
   var name = ($('#f-name').value || '').trim(), err = $('#regerr');
   S.me.name = name;
-  if (S.role === 'owner') S.me.house = ($('#f-house').value || '').trim(); else S.me.phone = ($('#f-phone').value || '').trim();
+  if (S.role === 'owner') { S.me.house = ($('#f-house').value || '').trim(); S.me.phone = ($('#f-wa').value || '').trim(); } else S.me.phone = ($('#f-phone').value || '').trim();
   if (!name) { err.textContent = t('name_needed'); return; }
   if (S.role === 'owner' && !S.me.house) { err.textContent = t('house_needed'); return; }
+  if (S.role === 'owner' && !cfg() && !S.me.phone) { err.textContent = t('owner_wa_needed'); return; }
   err.textContent = ''; save();
-  if (S.role !== 'owner') { root('homes', {}, 'f'); return; }
+  if (S.role !== 'owner') { root('homes', {}, 'f'); consumePj(); return; }
   var cl = ownerClient();
   if (cl && !cl.signedIn()) { err.textContent = t('google_need'); return; }
   if (cl && !S.owner.homeId) {
     if (!S.owner.config) S.owner.config = defaultConfig();
-    var p = minShow(cl.createHome({ ownerName: S.me.name, houseNo: S.me.house, ownerPhone: '', ownerPhoto: S.me.photo, config: S.owner.config }), 700).then(function (id) { S.owner.homeId = id; save(); });
+    var p = minShow(cl.createHome({ ownerName: S.me.name, houseNo: S.me.house, ownerPhone: S.me.phone.slice(0, 20), ownerPhoto: S.me.photo, config: S.owner.config }), 700).then(function (id) { S.owner.homeId = id; save(); });
     KaiUI.busy(btn, p, 600).then(function () { root('owner', { tab: 'orders' }, 'f'); startOwnerSync(); }, function (e) { err.textContent = e.message; });
     return;
   }
@@ -285,6 +286,10 @@ function joinErr(e) {
   if (/fetch|network|Failed/i.test(m)) return t('err_net'); return t('err_generic');
 }
 function startJoin(text) {
+  if (/[#?&]l=/.test(text)) {
+    try { var u = L.unpackHome(text.split(/[#?&]l=/)[1].replace(/[&#].*$/, '')); pj = { local: u, peek: { ownerName: u.ownerName, houseNo: u.houseNo }, msg: '' }; } catch (e) { pj = { msg: t('err_link'), bad: true }; }
+    return refresh();
+  }
   var j = KC.parseJoin(text);
   if (!j.code) { pj = { msg: t('err_code'), bad: true }; return refresh(); }
   var c = cfg();
@@ -298,6 +303,12 @@ function startJoin(text) {
 }
 function confirmJoin(btn) {
   var q = pj; if (!q || !q.peek) return;
+  if (q.local) {
+    var u = q.local, entry = { homeId: 'local_' + KC.makeId(10), local: true, houseNo: u.houseNo, ownerName: u.ownerName, ownerPhone: u.ownerPhone, ownerPhoto: '', role: u.role, config: u.config };
+    S.homes.push(entry); save(); pj = null;
+    KaiUI.busy(btn, Promise.resolve(), 500).then(function () { stack = []; R = { name: 'homes', p: {} }; render('b'); });
+    return;
+  }
   var p = minShow(helperClient(q.cfg).join(q.code), 700);
   KaiUI.busy(btn, p, 600).then(function (r) {
     var entry = { homeId: r.homeId, houseNo: r.home.houseNo, ownerName: r.home.ownerName, ownerPhoto: safePhoto(r.home.ownerPhoto), role: r.role || 'both', projectId: q.cfg.projectId, apiKey: q.cfg.apiKey, emulator: !!q.cfg.emulator };
@@ -306,7 +317,7 @@ function confirmJoin(btn) {
   }, function (e) { pj = { code: q.code, msg: joinErr(e), bad: true }; refresh(); });
 }
 function refreshHomes() { // owner photo and house can change; keep the cards fresh (silent)
-  S.homes.forEach(function (x) { helperClient(x).getHome(x.homeId).then(function (d) { if (!d) return; var ph = safePhoto(d.ownerPhoto); if (d.houseNo !== x.houseNo || d.ownerName !== x.ownerName || ph !== x.ownerPhoto) { x.houseNo = d.houseNo; x.ownerName = d.ownerName; x.ownerPhoto = ph; save(); if (R.name === 'homes') refresh(); } }).catch(function () { /* offline: keep what we have */ }); });
+  S.homes.filter(function (x) { return !x.local; }).forEach(function (x) { helperClient(x).getHome(x.homeId).then(function (d) { if (!d) return; var ph = safePhoto(d.ownerPhoto); if (d.houseNo !== x.houseNo || d.ownerName !== x.ownerName || ph !== x.ownerPhoto) { x.houseNo = d.houseNo; x.ownerName = d.ownerName; x.ownerPhoto = ph; save(); if (R.name === 'homes') refresh(); } }).catch(function () { /* offline: keep what we have */ }); });
 }
 
 // ---------- helper: inside one home ----------
@@ -314,10 +325,11 @@ var HH = null, HD = null, HS = null, HO = { items: {} }, HORD = [], hOnline = nu
 function hkey(id) { return 'kai.v6.h.' + id; }
 function loadHome(h) {
   HH = h; HO = { items: {} }; HORD = []; hOnline = null; hSynced = false; hMsg = '';
+  if (h.local) { HD = homeToData(h.config); HS = L.freshState(); hSynced = true; try { var lo = JSON.parse(localStorage.getItem(hkey(h.homeId))); if (lo && lo.state) HS = L.normState(lo.state); } catch (e) { /* fresh */ } return; }
   try { var o = JSON.parse(localStorage.getItem(hkey(h.homeId))); if (o && o.config) { HD = homeToData(o.config); HS = L.normState(o.state); HO = o.outbox || { items: {} }; hSynced = true; HORD = o.orders || []; return; } } catch (e) { /* cache reset */ }
   HD = null; HS = L.freshState();
 }
-function saveHome() { if (HH) try { localStorage.setItem(hkey(HH.homeId), JSON.stringify({ config: HD && HD._cfg, state: HS, outbox: HO, orders: HORD })); } catch (e) { /* full */ } }
+function saveHome() { if (HH) try { localStorage.setItem(hkey(HH.homeId), JSON.stringify({ config: HH.local ? null : HD && HD._cfg, state: HS, outbox: HO, orders: HORD })); } catch (e) { /* full */ } }
 function homeToData(c) {
   var d = L.validateData({ version: 3, homeId: HH.homeId, groups: c.groups, sections: c.sections, items: c.items, dishes: c.dishes, plan: c.plan, settings: c.settings || {} });
   d._cfg = c; return d;
@@ -374,7 +386,7 @@ function pushOutbox(c) {
   return p;
 }
 function syncHome() {
-  var h = HH; if (!h) return Promise.resolve();
+  var h = HH; if (!h || h.local) return Promise.resolve();
   if (hSyncing) return hSyncing.then(function () { return h === HH ? syncHome() : null; });
   var c = helperClient(h), first = !hSynced;
   KaiUI.strip($('#prog'), true);
@@ -398,7 +410,7 @@ function syncHome() {
 }
 function queueMark(id, on) {
   HO.items[id] = on ? 'khatam' : null; saveHome(); clearTimeout(queueMark.t);
-  queueMark.t = setTimeout(function () { if (HH && HD) pushOutbox(helperClient(HH)).then(saveHome, function () { /* retried on the next sync */ }); }, 500);
+  queueMark.t = setTimeout(function () { if (HH && HD && !HH.local) pushOutbox(helperClient(HH)).then(saveHome, function () { /* retried on the next sync */ }); }, 500);
 }
 function onItem(btn) {
   var id = btn.dataset.v, it = L.byId(HD.items, id); if (!it) return;
@@ -414,6 +426,15 @@ function speakItemQuiet() { /* a tap is silent: voice is only used by the Listen
 function bhejo(btn) {
   var d = L.buildOrder(HD, HS, L.onTheWay(HORD)), lines = d.lines.filter(function (l) { var it = L.byId(HD.items, l.id); return it && L.roleSees(hRole(), L.sectionOf(HD, it)); });
   if (!lines.length) { toast(t('nothing_marked')); return; }
+  if (HH.local) {
+    var text = L.orderText(lines, I.lang(), t('order_title', { name: S.me.name }), function (u) { return t('u_' + u); }), url = L.whatsappUrl(HH.ownerPhone, text);
+    KaiUI.busy(btn, Promise.resolve(), 700).then(function () {
+      if (window.KaiAndroid && KaiAndroid.whatsapp) { try { KaiAndroid.whatsapp(url); } catch (e) { KaiAndroid.share(text); } }
+      else if (window.__khOpen) window.__khOpen(url); else window.open(url, '_blank', 'noopener');
+      HS.need = {}; saveHome(); toast(t('sent_wa')); refresh();
+    });
+    return;
+  }
   var c = helperClient(HH), total = lines.reduce(function (a, l) { return a + l.price; }, 0);
   var p = minShow(pushOutbox(c).then(function () { return c.sendOrder(HH.homeId, { no: Math.floor(Date.now() / 1000) % 2000000000, k: today(), lines: lines, total: total, sec: L.orderSec(HD, hRole()) }); }), 900);
   KaiUI.busy(btn, p, 900).then(function () {
@@ -436,7 +457,7 @@ function changed() {
   save(); if (!linked()) return;
   clearTimeout(pendingSave); setSyn('saving');
   pendingSave = setTimeout(function () {
-    oc2().saveHome(S.owner.homeId, { config: S.owner.config, ownerName: S.me.name, houseNo: S.me.house, ownerPhone: '', ownerPhoto: S.me.photo })
+    oc2().saveHome(S.owner.homeId, { config: S.owner.config, ownerName: S.me.name, houseNo: S.me.house, ownerPhone: S.me.phone.slice(0, 20), ownerPhoto: S.me.photo })
       .then(function () { pendingSave = null; setSyn('saved'); }, function (e) { pendingSave = null; setSyn(''); toast(e.message); });
   }, 700);
 }
@@ -477,7 +498,7 @@ V.owner = function (p) {
       }
     }
   } else if (cur === 'helpers') {
-    if (!cfg()) h = connectCard();
+    if (!cfg()) { h = connectCard(); dock = '<div class="act"><button class="btn primary" data-a="helper-new">' + ic('plus') + esc(t('add_helper')) + '</button></div>'; }
     else if (!linked()) h = '<div class="card pad cap" data-s>' + esc(t('google_need')) + '</div>';
     else {
       var hs = OL.members.filter(function (m) { return m.role !== 'owner'; }), joined = {};
@@ -511,7 +532,9 @@ V.owner = function (p) {
       var its = d.items.filter(function (it) { return it.group === g.id; }); if (!its.length) return;
       h += '<div class="grp" data-s>' + esc(nm(g)) + '</div><div class="card" data-s>' + its.map(function (it) {
         var on = L.orderOK(it.order);
-        return '<button class="row" role="switch" aria-checked="' + on + '" data-a="item-toggle" data-v="' + esc(it.id) + '">' + plate(it) + '<span class="t">' + esc(nm(it)) + '</span><span class="sw"></span></button>';
+        return '<div class="row" data-item="' + esc(it.id) + '"><button class="t" data-a="item-toggle" data-v="' + esc(it.id) + '" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;min-height:48px">' + plate(it) + '<span class="t">' + esc(nm(it)) + '</span></button>' +
+          '<label class="qty"><input type="number" inputmode="decimal" min="0.1" step="any" data-qty="' + esc(it.id) + '" aria-label="' + esc(t('qty')) + '" value="' + L.fmtNum(it.order.qty) + '"><span>' + esc(t('u_' + it.order.unit)) + '</span></label>' +
+          '<button role="switch" aria-checked="' + on + '" aria-label="' + esc(nm(it)) + '" data-a="item-toggle" data-v="' + esc(it.id) + '" style="padding:10px 0 10px 4px"><span class="sw"></span></button></div>';
       }).join('') + '</div>';
     });
   }
@@ -555,7 +578,10 @@ function qrSvg(text) {
   return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" role="img" aria-label="QR"><path d="' + d + '" fill="#000"/></svg>';
 }
 V.helpercode = function (p) {
-  var c = p.code, link = KC.joinLink(joinBase(), c.code, cfg()), lab = S.owner.helpers[c.code] || {};
+  var c = p.code;
+  if (c.local) return { title: '', back: false, html: '<h2 class="big" data-s>' + esc(c.name || t('role_' + c.role)) + '</h2><p class="lead" data-s>' + esc(t('role_' + c.role)) + '</p><div class="card pad cap" data-s>' + esc(t('link_note')) + '</div>',
+    dock: '<div class="act"><button class="btn primary" data-a="share-code">' + esc(t('send_whatsapp')) + '</button><button class="btn" data-a="code-done">' + esc(t('done')) + '</button></div>' };
+  var link = KC.joinLink(joinBase(), c.code, cfg()), lab = S.owner.helpers[c.code] || {};
   var h = '<h2 class="big" data-s>' + esc(lab.name || t('role_' + c.role)) + '</h2><p class="lead" data-s>' + esc(t('role_' + c.role)) + '</p><div class="code" data-s id="thecode">' + esc(c.code) + '</div><div class="qr" data-s>' + qrSvg(link) + '</div><p class="cap" data-s style="text-align:center">' + esc(t('code_note', { t: c.expiresAt.toLocaleString(I.lang() === 'en' ? 'en-IN' : I.lang() + '-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) })) + '</p>';
   return { title: '', back: false, html: h, dock: '<div class="act"><button class="btn tonal" data-a="share-code">' + esc(t('send_whatsapp')) + '</button><button class="btn primary" data-a="code-done">' + esc(t('done')) + '</button></div>' };
 };
@@ -572,7 +598,7 @@ function ownerAction(a, v, btn) {
     if (!d.meals.length && !d.custom) c.dishes = c.dishes.filter(function (x) { return x !== d; });
     btn.setAttribute('aria-checked', !on); changed(); return true;
   }
-  if (a === 'item-toggle') { var it = L.byId(c.items, v), on2 = L.orderOK(it.order); L.setAllowed(it, !on2); btn.setAttribute('aria-checked', !on2); changed(); return true; }
+  if (a === 'item-toggle') { var it = L.byId(c.items, v), on2 = L.orderOK(it.order); L.setAllowed(it, !on2); var sw = btn.parentNode.querySelector('[role=switch]'); if (sw) sw.setAttribute('aria-checked', !on2); changed(); return true; }
   if (a === 'dish-edit') { nav('dishedit', { id: v }, 'f'); return true; }
   if (a === 'dish-new') { nav('dishedit', {}, 'f'); return true; }
   if (a === 'dd-meal') { var dr = R.p.draft, i = dr.meals.indexOf(v); if (i >= 0) dr.meals.splice(i, 1); else dr.meals.push(v); btn.classList.toggle('on'); return true; }
@@ -582,14 +608,18 @@ function ownerAction(a, v, btn) {
   if (a === 'hr-role') { R.p.draft.role = v; btn.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); }); return true; }
   if (a === 'make-code') {
     var dr2 = R.p.draft; dr2.name = ($('#h-name').value || '').trim();
+    if (!cfg()) {
+      var link = joinBase() + '#l=' + L.packHome({ name: S.me.name, house: S.me.house, phone: S.me.phone }, S.owner.config, dr2.role);
+      R = { name: 'helpercode', p: { code: { local: true, link: link, role: dr2.role, name: dr2.name } } }; render('f'); return true;
+    }
     var pr = minShow(oc2().makeJoinCode(S.owner.homeId, { ownerName: S.me.name, houseNo: S.me.house, role: dr2.role }), 700).then(function (r) { S.owner.helpers[r.code] = { name: dr2.name, role: r.role }; save(); return r; });
     KaiUI.busy(btn, pr, 700).then(function (r) { R = { name: 'helpercode', p: { code: r } }; render('f'); pull(); }, function (e) { $('#herr').textContent = e.message; });
     return true;
   }
   if (a === 'share-code') {
-    var cd = R.p.code, msg = t('share_msg', { house: S.me.house, link: KC.joinLink(joinBase(), cd.code, cfg()), code: cd.code });
+    var cd = R.p.code, msg = cd.local ? t('share_link', { house: S.me.house, link: cd.link }) : t('share_msg', { house: S.me.house, link: KC.joinLink(joinBase(), cd.code, cfg()), code: cd.code });
     if (navigator.share) navigator.share({ text: msg }).catch(function () { /* cancelled */ });
-    else if (window.KaiAndroid && KaiAndroid.share) KaiAndroid.share(msg); else location.href = L.whatsappUrl('', msg);
+    else if (window.KaiAndroid && KaiAndroid.share) KaiAndroid.share(msg); else if (window.__khOpen) window.__khOpen(L.whatsappUrl('', msg)); else location.href = L.whatsappUrl('', msg);
     return true;
   }
   if (a === 'code-done') { stack = []; R = { name: 'owner', p: { tab: 'helpers' } }; render('b'); return true; }
@@ -640,6 +670,14 @@ document.addEventListener('change', function (e) {
   if (e.target.id !== 'photo' || !e.target.files[0]) return;
   readPhoto(e.target.files[0]).then(function (p) { S.me.photo = p; save(); var n = $('#phav'); if (n) n.innerHTML = avatar(p, S.me.name, 'xl'); }, function () { toast(t('photo_big')); });
 });
+document.addEventListener('change', function (e) {
+  var id = e.target.dataset && e.target.dataset.qty; if (!id) return;
+  var it = L.byId(S.owner.config.items, id), q = parseFloat(String(e.target.value).replace(',', '.'));
+  if (!it) return;
+  if (!(q > 0 && q <= 1000)) { e.target.value = L.fmtNum(it.order.qty); return; }
+  it.order.qty = Math.round(q * 100) / 100; if (it.order.maxWeek !== null && it.order.maxWeek < it.order.qty) it.order.maxWeek = null;
+  e.target.value = L.fmtNum(it.order.qty); changed();
+});
 document.addEventListener('input', function (e) { if (e.target.id === 'f-name') { S.me.name = e.target.value; var n = $('#phav .av'); if (n && !S.me.photo) n.textContent = Array.from(S.me.name.trim() || '?')[0].toUpperCase(); } });
 function resetAll() {
   clearInterval(ownerTimer);
@@ -655,9 +693,9 @@ function start() {
   if (!S.role) { R = { name: 'role', p: {} }; render('n'); return; }
   if (!(S.me.name && (S.role !== 'owner' || S.me.house))) { stack.push({ name: 'role', p: {} }); R = { name: 'reg', p: {} }; render('n'); return; }
   if (S.role === 'owner') { root('owner', { tab: 'orders' }); startOwnerSync(); return; }
-  root('homes'); refreshHomes();
-  if (S.pj) { var x = S.pj; S.pj = null; save(); pj = null; nav('join', {}, 'f'); startJoin(x); }
+  root('homes'); refreshHomes(); consumePj();
 }
+function consumePj() { if (S.pj) { var x = S.pj; S.pj = null; save(); pj = null; nav('join', {}, 'f'); startJoin(x); } }
 window.kaiJoinLink = function (url) {
   if (S.role !== 'owner' && S.role && S.me.name) { pj = null; if (R.name !== 'join') nav('join', {}, 'f'); startJoin(url); } else { S.pj = url; save(); }
 };
@@ -665,7 +703,7 @@ setInterval(function () { if (HH && R.name === 'hhome' && document.visibilitySta
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (R.name === 'hhome') syncHome(); if (R.name === 'owner') pull(); } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ });
 if (window.speechSynthesis) speechSynthesis.getVoices();
-if (/[#&]c=/.test(location.hash)) S.pj = location.href;
+if (/[#&][cl]=/.test(location.hash)) S.pj = location.href;
 start();
 // Motion diagnostics (also used by the tests): why animations might not show.
 function motionInfo() { return { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, linear: !!(window.CSS && CSS.supports && CSS.supports('animation-timing-function', 'linear(0, 1)')), clip: !!(window.CSS && CSS.supports && CSS.supports('clip-path', 'polygon(0 0, 1px 0, 1px 1px)')) }; }

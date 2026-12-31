@@ -6,6 +6,8 @@ var KaiI18n = (function () {
   var S = {
     en: {
       choose_lang: 'Choose your language',
+      share_link: 'Join my home {house} on Kai: {link}',
+      f_wa: 'WhatsApp number', wa_note: 'Orders go here until the cloud is connected.', order_title: 'Order from {name}', link_note: 'No cloud yet. Send this link on WhatsApp; it carries your dishes and items.', qty: 'Amount', sent_wa: 'List opened in WhatsApp', err_link: 'This link is not valid. Ask the owner for a new one.', owner_wa_needed: 'Please type your WhatsApp number.',
       who: 'Who are you?',
       role_owner: 'Owner', role_cook: 'Cook', role_maid: 'Maid', role_both: 'Cook and maid',
       your_details: 'Your details',
@@ -49,6 +51,8 @@ var KaiI18n = (function () {
     },
     hi: {
       choose_lang: 'अपनी भाषा चुनें',
+      share_link: 'Kai में मेरे घर {house} से जुड़ें: {link}',
+      f_wa: 'WhatsApp नंबर', wa_note: 'क्लाउड जुड़ने तक ऑर्डर यहीं जाएँगे।', order_title: '{name} का ऑर्डर', link_note: 'अभी क्लाउड नहीं है। यह लिंक WhatsApp पर भेजें; इसमें आपके पकवान और सामान हैं।', qty: 'मात्रा', sent_wa: 'लिस्ट WhatsApp में खुल गई', err_link: 'यह लिंक सही नहीं है। मालिक से नया लिंक माँगें।', owner_wa_needed: 'कृपया अपना WhatsApp नंबर लिखें।',
       who: 'आप कौन हैं?',
       role_owner: 'मालिक', role_cook: 'रसोइया', role_maid: 'सफ़ाई वाली', role_both: 'खाना और सफ़ाई',
       your_details: 'आपकी जानकारी',
@@ -92,6 +96,8 @@ var KaiI18n = (function () {
     },
     ne: {
       choose_lang: 'आफ्नो भाषा छान्नुहोस्',
+      share_link: 'Kai मा मेरो घर {house} मा जोडिनुहोस्: {link}',
+      f_wa: 'WhatsApp नम्बर', wa_note: 'क्लाउड नजोडेसम्म अर्डर यहीँ जान्छ।', order_title: '{name} को अर्डर', link_note: 'अहिले क्लाउड छैन। यो लिंक WhatsApp मा पठाउनुहोस्; यसमा तपाईंका परिकार र सामान छन्।', qty: 'मात्रा', sent_wa: 'सूची WhatsApp मा खुल्यो', err_link: 'यो लिंक मान्य छैन। मालिकसँग नयाँ लिंक माग्नुहोस्।', owner_wa_needed: 'कृपया आफ्नो WhatsApp नम्बर लेख्नुहोस्।',
       who: 'तपाईं को हुनुहुन्छ?',
       role_owner: 'मालिक', role_cook: 'भान्से', role_maid: 'सफाइ गर्ने', role_both: 'खाना र सफाइ',
       your_details: 'तपाईंको विवरण',
