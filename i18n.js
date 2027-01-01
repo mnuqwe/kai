@@ -5,6 +5,16 @@ var KaiI18n = (function () {
   var VOICE = { en: 'en-IN', hi: 'hi-IN', ne: 'ne-NP' };      // TTS locale
   var S = {
     en: {
+      profile: 'Profile', log_out: 'Log out', delete_account: 'Delete account', privacy: 'Privacy policy',
+      acct_google: 'Google account: {email}', acct_phone: 'Account on this phone only. No password, no SMS.', acct_local: 'Saved on this phone only. Not connected to the cloud yet.',
+      log_out_q_owner: 'Log out of Kai on this phone? Your home, dishes and items stay safe in the cloud. Sign in with Google to get them back.',
+      log_out_q_local: 'Log out? Your lists are only on this phone, so they will be erased.',
+      log_out_q_helper: 'Log out? Kai forgets your homes on this phone. To come back, ask each owner for a new code.',
+      delete_q_owner: 'Delete your account? Your home, dishes, items, orders and your helpers\' access are deleted for good. This cannot be undone.',
+      delete_q_helper: 'Delete your account? You leave every home and your name is deleted. This cannot be undone.',
+      delete_yes: 'Yes, delete', deleted: 'Account deleted', signed_out: 'Logged out', relogin: 'Your data is deleted. Sign in with Google once more to finish.',
+      leave_home: 'Leave this home', leave_home_q: 'Leave the home of {name}? You will stop seeing it. The owner can invite you again.', left_home: 'You left the home',
+      remove_helper_t: 'Remove {name}?', welcome_back: 'Welcome back', shown_name: 'Owners see this name.',
       choose_lang: 'Choose your language',
       share_link: 'Join my home {house} on Kai: {link}',
       f_wa: 'WhatsApp number', wa_note: 'Orders go here until the cloud is connected.', order_title: 'Order from {name}', link_note: 'No cloud yet. Send this link on WhatsApp; it carries your dishes and items.', qty: 'Amount', sent_wa: 'List opened in WhatsApp', err_link: 'This link is not valid. Ask the owner for a new one.', owner_wa_needed: 'Please type your WhatsApp number.',
@@ -50,6 +60,16 @@ var KaiI18n = (function () {
       photo_big: 'Photo is too large.'
     },
     hi: {
+      profile: 'प्रोफ़ाइल', log_out: 'लॉग आउट', delete_account: 'खाता मिटाएँ', privacy: 'गोपनीयता नीति',
+      acct_google: 'गूगल खाता: {email}', acct_phone: 'खाता सिर्फ़ इसी फ़ोन पर है। कोई पासवर्ड नहीं, कोई संदेश नहीं।', acct_local: 'सिर्फ़ इसी फ़ोन पर सेव है। क्लाउड अभी जुड़ा नहीं है।',
+      log_out_q_owner: 'इस फ़ोन पर लॉग आउट करें? आपका घर, पकवान और सामान क्लाउड में सुरक्षित रहेंगे। गूगल से फिर साइन इन करके वापस पाएँ।',
+      log_out_q_local: 'लॉग आउट करें? आपकी सूची सिर्फ़ इसी फ़ोन पर है, इसलिए वह मिट जाएगी।',
+      log_out_q_helper: 'लॉग आउट करें? यह फ़ोन आपके घर भूल जाएगा। वापस आने के लिए हर मालिक से नया कोड लें।',
+      delete_q_owner: 'अपना खाता मिटाएँ? आपका घर, पकवान, सामान, ऑर्डर और मददगारों की पहुँच हमेशा के लिए मिट जाएगी। यह वापस नहीं होगा।',
+      delete_q_helper: 'अपना खाता मिटाएँ? आप हर घर से निकल जाएँगे और आपका नाम मिट जाएगा। यह वापस नहीं होगा।',
+      delete_yes: 'हाँ, मिटाएँ', deleted: 'खाता मिटा दिया', signed_out: 'लॉग आउट हो गया', relogin: 'आपका डेटा मिट गया। पूरा करने के लिए गूगल से एक बार और साइन इन करें।',
+      leave_home: 'यह घर छोड़ें', leave_home_q: '{name} का घर छोड़ें? आप इसे नहीं देख पाएँगे। मालिक आपको फिर बुला सकते हैं।', left_home: 'आपने घर छोड़ दिया',
+      remove_helper_t: '{name} को हटाएँ?', welcome_back: 'फिर से स्वागत है', shown_name: 'मालिक यह नाम देखेंगे।',
       choose_lang: 'अपनी भाषा चुनें',
       share_link: 'Kai में मेरे घर {house} से जुड़ें: {link}',
       f_wa: 'WhatsApp नंबर', wa_note: 'क्लाउड जुड़ने तक ऑर्डर यहीं जाएँगे।', order_title: '{name} का ऑर्डर', link_note: 'अभी क्लाउड नहीं है। यह लिंक WhatsApp पर भेजें; इसमें आपके पकवान और सामान हैं।', qty: 'मात्रा', sent_wa: 'लिस्ट WhatsApp में खुल गई', err_link: 'यह लिंक सही नहीं है। मालिक से नया लिंक माँगें।', owner_wa_needed: 'कृपया अपना WhatsApp नंबर लिखें।',
@@ -95,6 +115,16 @@ var KaiI18n = (function () {
       photo_big: 'फ़ोटो बहुत बड़ी है।'
     },
     ne: {
+      profile: 'प्रोफाइल', log_out: 'लग आउट', delete_account: 'खाता मेटाउनुहोस्', privacy: 'गोपनीयता नीति',
+      acct_google: 'गुगल खाता: {email}', acct_phone: 'खाता यही फोनमा मात्र छ। पासवर्ड छैन, सन्देश छैन।', acct_local: 'यही फोनमा मात्र सेभ छ। क्लाउड अझै जोडिएको छैन।',
+      log_out_q_owner: 'यो फोनमा लग आउट गर्ने? तपाईंको घर, परिकार र सामान क्लाउडमा सुरक्षित रहन्छ। गुगलबाट फेरि साइन इन गरेर फिर्ता पाउनुहोस्।',
+      log_out_q_local: 'लग आउट गर्ने? तपाईंको सूची यही फोनमा मात्र छ, त्यसैले मेटिन्छ।',
+      log_out_q_helper: 'लग आउट गर्ने? यो फोनले तपाईंका घर बिर्सिन्छ। फर्कन हरेक मालिकसँग नयाँ कोड माग्नुहोस्।',
+      delete_q_owner: 'आफ्नो खाता मेटाउने? तपाईंको घर, परिकार, सामान, अर्डर र सहयोगीको पहुँच सधैँका लागि मेटिन्छ। यो फिर्ता हुँदैन।',
+      delete_q_helper: 'आफ्नो खाता मेटाउने? तपाईं हरेक घरबाट निस्कनुहुन्छ र तपाईंको नाम मेटिन्छ। यो फिर्ता हुँदैन।',
+      delete_yes: 'हो, मेटाउनुहोस्', deleted: 'खाता मेटियो', signed_out: 'लग आउट भयो', relogin: 'तपाईंको डेटा मेटियो। पूरा गर्न गुगलबाट एक पटक फेरि साइन इन गर्नुहोस्।',
+      leave_home: 'यो घर छोड्नुहोस्', leave_home_q: '{name} को घर छोड्ने? तपाईंले यो देख्नुहुने छैन। मालिकले फेरि बोलाउन सक्नुहुन्छ।', left_home: 'तपाईंले घर छोड्नुभयो',
+      remove_helper_t: '{name} लाई हटाउने?', welcome_back: 'फेरि स्वागत छ', shown_name: 'मालिकले यो नाम देख्नुहुन्छ।',
       choose_lang: 'आफ्नो भाषा छान्नुहोस्',
       share_link: 'Kai मा मेरो घर {house} मा जोडिनुहोस्: {link}',
       f_wa: 'WhatsApp नम्बर', wa_note: 'क्लाउड नजोडेसम्म अर्डर यहीँ जान्छ।', order_title: '{name} को अर्डर', link_note: 'अहिले क्लाउड छैन। यो लिंक WhatsApp मा पठाउनुहोस्; यसमा तपाईंका परिकार र सामान छन्।', qty: 'मात्रा', sent_wa: 'सूची WhatsApp मा खुल्यो', err_link: 'यो लिंक मान्य छैन। मालिकसँग नयाँ लिंक माग्नुहोस्।', owner_wa_needed: 'कृपया आफ्नो WhatsApp नम्बर लेख्नुहोस्।',

@@ -1,6 +1,6 @@
 // Offline cache. Serves from cache first, then refreshes the cache from the network in the
 // background, so a new version shows up on the next open. Bump VERSION to drop old caches.
-var VERSION = 'kai-v6-1';
+var VERSION = 'kai-v7';
 var FILES = ['./', './index.html', './app.js', './app.css', './i18n.js', './logic.js', './kai-cloud.js', './qrcode.js', './firebase-config.js', './dosa.svg', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './tokens.css', './kai-ui.css', './kai-ui.js', './fonts/GoogleSansFlex-var.ttf', './fonts/NotoSansDevanagari-500.ttf', './fonts/NotoSansDevanagari-700.ttf'];
 
 self.addEventListener('install', function (e) {

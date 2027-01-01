@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Kai privacy policy</title>
+<style>
+:root{--bg:#F5F7F5;--card:#fff;--ink:#171C1A;--sub:#444D48;--acc:#2B6B5A}
+@media (prefers-color-scheme: dark){:root{--bg:#101412;--card:#1B211E;--ink:#E1E7E3;--sub:#B4BDB8;--acc:#8FD3BB}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.55}
+main{max-width:680px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 48px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:20px;margin:28px 0 6px}
+p,li{color:var(--sub)}a{color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(127,127,127,.2);vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1>Kai privacy policy</h1>
+<p>Last updated: 1 January 2027. Kai is a small app that helps a home owner and the people who help at home (cook, maid) share what to cook and what to order.</p>
+
+<h2>What Kai stores, and where</h2>
+<table>
+<tr><th>Data</th><th>Where</th><th>Who can see it</th></tr>
+<tr><td>Owner: Google account id and e-mail (from Google sign-in)</td><td>Firebase Authentication (Google)</td><td>Only the owner</td></tr>
+<tr><td>Owner: name, tower and flat, optional photo, WhatsApp number, chosen dishes and items with amounts</td><td>Cloud Firestore (Google), in the owner's home</td><td>The owner and the helpers he invited</td></tr>
+<tr><td>Helper: a random account id made on her phone (no e-mail, no password, no SMS)</td><td>Firebase Authentication (Google)</td><td>Nobody else</td></tr>
+<tr><td>Helper: first name she types</td><td>Cloud Firestore, in each home she joined</td><td>The owner of that home</td></tr>
+<tr><td>Helper: phone number (optional label)</td><td>Only on her own phone</td><td>Nobody else</td></tr>
+<tr><td>Items marked "need to order", orders and their status</td><td>Cloud Firestore, in that home</td><td>The owner and that home's helpers</td></tr>
+<tr><td>Language, role, list of homes</td><td>On the phone (app storage)</td><td>The phone's user</td></tr>
+</table>
+<p>Kai never stores money, bank, card or UPI data, prices or payments. Kai shows no ads and uses no analytics or tracking. Kai does not sell or share data with anyone. Data goes to Google's Firebase servers over an encrypted connection (HTTPS) and is kept there only as long as the home or account exists. Delivered orders older than 30 days are deleted.</p>
+<p>When no cloud is set up, nothing leaves the phone, except the list a helper chooses to send on WhatsApp.</p>
+
+<h2>Permissions</h2>
+<p>Internet (to sync the home). Camera or photos only when you choose a photo. Kai does not read contacts, location or messages.</p>
+
+<h2>Log out and delete your account</h2>
+<p><b>Log out:</b> open Kai, tap the person icon at the top, then <b>Log out</b>. Kai forgets everything it saved on that phone. An owner's home stays in the cloud and comes back when he signs in with Google again.</p>
+<p><b>Delete your account:</b> open Kai (the Android app, or the web app at <a href="https://mnuqwe.github.io/kai/">mnuqwe.github.io/kai</a>), tap the person icon, then <b>Delete account</b>, then <b>Yes, delete</b>. For an owner this deletes the home, dishes, items, orders, invite codes, the helpers' access to that home, and the sign-in account. For a helper it removes her from every home, deletes her name and her sign-in account. This cannot be undone. Nothing is kept afterwards, except Google's own short-lived server logs.</p>
+<p>If you cannot open the app, ask for deletion here: <a href="https://github.com/mnuqwe/kai/issues">github.com/mnuqwe/kai/issues</a> (give your home's tower and flat, not your e-mail in public). We delete the data within 30 days.</p>
+
+<h2>Children</h2>
+<p>Kai is meant for adults who run or work in a home. It is not directed at children.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the date above changes. Questions: <a href="https://github.com/mnuqwe/kai/issues">github.com/mnuqwe/kai/issues</a>.</p>
+</main>
+</body>
+</html>
