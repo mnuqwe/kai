@@ -1,4 +1,4 @@
-// Kai v6: ONE app for the Android APK and the web (iPhone). Language > role > register > homes (helper) or home (owner).
+// Kai v7 (log out, profile, account delete, leave/remove with both link sides). v6: ONE app for the Android APK and the web (iPhone). Language > role > register > homes (helper) or home (owner).
 // Everything on screen goes through t(): one language at a time. Motion: see app.css (official M3 web curves).
 (function () {
 'use strict';
@@ -7,6 +7,7 @@ var SKEY = 'kai.v6';
 var SITE = 'https://mnuqwe.github.io/kai/';
 var QP = function (k, d) { var m = new RegExp('[?&]' + k + '=(\\d+)').exec(location.search); return m ? m[1] : d; };
 var EMU = { auth: 'http://' + '127.0.0.1:' + QP('au', '9199'), firestore: 'http://' + '127.0.0.1:' + QP('fs', '8189') }; // local emulator, test only (localhost + ?emu=1)
+var QS = function (k, d) { var m = new RegExp('[?&]' + k + '=([a-z0-9-]+)').exec(location.search); return m ? m[1] : d; }; // emulator test account id
 var LOCALHOST = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 
 // ---------- saved state ----------
@@ -120,6 +121,7 @@ function setBar(v) {
   $('#title').textContent = v.title || '';
   var b = $('#back'); b.hidden = !(v.back && stack.length); if (!b.innerHTML) b.innerHTML = ic('back');
   var g = $('#globe'); if (!g.innerHTML) g.innerHTML = ic('globe'); g.hidden = !!v.noGlobe;
+  var me = $('#me'); if (!me.innerHTML) me.innerHTML = ic('person'); me.hidden = !v.me; me.setAttribute('aria-label', t('profile'));
   g.setAttribute('aria-label', t('language')); b.setAttribute('aria-label', t('back'));
 }
 function stagger(root) {
@@ -172,6 +174,15 @@ function langSheet() {
   h += '</div>' + (S.role ? '<button class="btn text" data-a="start-over" style="margin-top:14px">' + esc(t('start_over')) + '</button>' : '');
   openSheet(h);
 }
+// A question in the bottom sheet (calmer than the browser's confirm box, and it keeps the motion). Resolves true / false.
+var askDone = null;
+function ask(title, body, okLabel, danger) {
+  if (askDone) askDone(false);
+  openSheet('<h3>' + esc(title) + '</h3>' + (body ? '<p class="lead" style="margin:0 0 18px">' + esc(body) + '</p>' : '') +
+    '<div class="row2"><button class="btn" data-a="ask-no">' + esc(t('cancel')) + '</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-a="ask-ok" id="askok">' + esc(okLabel) + '</button></div>');
+  return new Promise(function (res) { askDone = res; });
+}
+function askAnswer(v) { var f = askDone; askDone = null; closeSheet(); if (f) f(v); }
 function setLang(l) { S.lang = l; I.setLang(l); save(); document.documentElement.lang = l; }
 
 // ---------- onboarding ----------
@@ -201,7 +212,27 @@ function loadGoogle() {
   if (gisLoaded && window.google) return draw();
   var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = function () { gisLoaded = true; draw(); }; sc.onerror = function () { toast(t('err_net')); }; document.head.appendChild(sc);
 }
-function googleDone(tok) { ownerClient().signInWithGoogle(tok).then(function () { refresh(); }, function (e) { toast(e.message); }); }
+function googleDone(tok) { ownerSignedIn(ownerClient().signInWithGoogle(tok)); }
+// After Google sign-in: a pending account delete finishes; a home this Google account already owns comes back
+// (new phone, or after Log out). Otherwise the owner goes on with registration.
+function ownerSignedIn(p) {
+  var cl = ownerClient();
+  return p.then(function () {
+    if (localStorage.getItem('kaiDeletePending')) return cl.deleteAccount().then(function () { localStorage.removeItem('kaiDeletePending'); toast(t('deleted')); resetAll(); return 'gone'; });
+    return cl.myHomes().then(function (ls) {
+      var mine = ls.filter(function (x) { return x.role === 'owner'; })[0]; if (!mine) return null;
+      return cl.getHome(mine._id).then(function (hm) {
+        if (!hm) return null;
+        S.owner.homeId = mine._id; S.owner.config = hm.config; S.me.name = hm.ownerName; S.me.house = hm.houseNo; S.me.phone = hm.ownerPhone || ''; S.me.photo = safePhoto(hm.ownerPhoto); save();
+        return 'back';
+      });
+    });
+  }).then(function (r) {
+    if (r === 'gone') return;
+    if (r === 'back') { toast(t('welcome_back')); root('owner', { tab: 'orders' }, 'f'); startOwnerSync(); return; }
+    refresh();
+  }, function (e) { toast(e.message); });
+}
 function field(id, label, val, ph, type, note) {
   return '<label class="field" data-s><span>' + esc(label) + '</span><input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off" maxlength="60">' + (note ? '<small>' + esc(note) + '</small>' : '') + '</label>';
 }
@@ -245,7 +276,7 @@ function regGo(btn) {
   if (cl && !cl.signedIn()) { err.textContent = t('google_need'); return; }
   if (cl && !S.owner.homeId) {
     if (!S.owner.config) S.owner.config = defaultConfig();
-    var p = minShow(cl.createHome({ ownerName: S.me.name, houseNo: S.me.house, ownerPhone: S.me.phone.slice(0, 20), ownerPhoto: S.me.photo, config: S.owner.config }), 700).then(function (id) { S.owner.homeId = id; save(); });
+    var p = minShow(cl.createHome({ ownerName: S.me.name, houseNo: S.me.house, ownerPhone: S.me.phone.slice(0, 20), ownerPhoto: S.me.photo, config: S.owner.config }), 700).then(function (id) { S.owner.homeId = id; save(); cl.saveProfile({ name: S.me.name, lang: I.lang(), kind: 'owner' }).catch(function () { /* optional */ }); });
     KaiUI.busy(btn, p, 600).then(function () { root('owner', { tab: 'orders' }, 'f'); startOwnerSync(); }, function (e) { err.textContent = e.message; });
     return;
   }
@@ -265,7 +296,7 @@ V.homes = function () {
         '<span><b>' + esc(x.ownerName || '') + '</b><span class="s">' + esc(x.houseNo || '') + '</span></span><span class="go">' + ic('chev') + '</span></button>';
     }).join('') + '</div>';
   }
-  return { title: t('homes'), back: false, html: h, dock: '<div class="act"><button class="btn primary" data-a="join-open">' + ic('plus') + esc(t('add_home')) + '</button></div>' };
+  return { title: t('homes'), back: false, me: true, html: h, dock: '<div class="act"><button class="btn primary" data-a="join-open">' + ic('plus') + esc(t('add_home')) + '</button></div>' };
 };
 var pj = null; // pending join {code, cfg, peek, msg, bad}
 V.join = function () {
@@ -309,14 +340,25 @@ function confirmJoin(btn) {
     KaiUI.busy(btn, Promise.resolve(), 500).then(function () { stack = []; R = { name: 'homes', p: {} }; render('b'); });
     return;
   }
-  var p = minShow(helperClient(q.cfg).join(q.code), 700);
+  var hc = helperClient(q.cfg), p = minShow(hc.join(q.code, S.me.name), 700);
   KaiUI.busy(btn, p, 600).then(function (r) {
     var entry = { homeId: r.homeId, houseNo: r.home.houseNo, ownerName: r.home.ownerName, ownerPhoto: safePhoto(r.home.ownerPhoto), role: r.role || 'both', projectId: q.cfg.projectId, apiKey: q.cfg.apiKey, emulator: !!q.cfg.emulator };
     S.homes = S.homes.filter(function (x) { return x.homeId !== r.homeId; }).concat([entry]); save(); pj = null;
+    hc.saveProfile({ name: S.me.name, lang: I.lang(), kind: 'helper' }).catch(function () { /* optional */ });
     stack = []; R = { name: 'homes', p: {} }; render('b');
   }, function (e) { pj = { code: q.code, msg: joinErr(e), bad: true }; refresh(); });
 }
-function refreshHomes() { // owner photo and house can change; keep the cards fresh (silent)
+function refreshHomes() { // owner photo and house can change; keep the cards fresh (silent). v7: a home the owner removed me from goes away.
+  var byP = {}; cloudHomes().forEach(function (x) { var k = x.projectId + (x.emulator ? 'e' : ''); (byP[k] = byP[k] || []).push(x); });
+  Object.keys(byP).forEach(function (k) {
+    var c = helperClient(byP[k][0]);
+    c.myHomes().then(function (ls) {
+      var ids = {}; ls.forEach(function (l) { ids[l._id] = 1; });
+      byP[k].filter(function (x) { return !ids[x.homeId]; }).forEach(function (x) {
+        c.getHome(x.homeId).then(function (d) { if (!d) throw { denied: true }; }).catch(function (e) { if (e && e.denied) { forgetHome(x.homeId); toast(t('err_removed')); if (R.name === 'homes' || R.name === 'profile') refresh(); } });
+      });
+    }).catch(function () { /* offline */ });
+  });
   S.homes.filter(function (x) { return !x.local; }).forEach(function (x) { helperClient(x).getHome(x.homeId).then(function (d) { if (!d) return; var ph = safePhoto(d.ownerPhoto); if (d.houseNo !== x.houseNo || d.ownerName !== x.ownerName || ph !== x.ownerPhoto) { x.houseNo = d.houseNo; x.ownerName = d.ownerName; x.ownerPhoto = ph; save(); if (R.name === 'homes') refresh(); } }).catch(function () { /* offline: keep what we have */ }); });
 }
 
@@ -357,7 +399,7 @@ V.hhome = function (p) {
       h += '</div>';
     });
     saveHome();
-    return { title: title, back: true, html: h, dock: navHtml(tabs, cur) };
+    return { title: title, back: true, me: true, html: h, dock: navHtml(tabs, cur) };
   }
   var sec = cur === 'kitchen' ? 'kitchen' : 'home', items = L.shownItems(HD, hRole(), sec), way = L.onTheWay(HORD);
   h = '<div class="hint" data-s>' + ic('check') + esc(t('tap_hint')) + '</div>';
@@ -372,7 +414,7 @@ V.hhome = function (p) {
     h += '</div>';
   });
   var n = pendingLines().length;
-  return { title: title, back: true, html: h, dock: bhejoHtml(n) + navHtml(tabs, cur) };
+  return { title: title, back: true, me: true, html: h, dock: bhejoHtml(n) + navHtml(tabs, cur) };
 };
 function openHome(id) {
   var h = S.homes.filter(function (x) { return x.homeId === id; })[0]; if (!h) return;
@@ -464,7 +506,7 @@ function changed() {
 function who(uid) {
   var m = OL.members.filter(function (x) { return x._id === uid; })[0], c = oc2();
   if (!m) return uid === (c && c.uid()) ? t('you') : t('helper_gone'); if (m.role === 'owner') return t('you');
-  var lab = S.owner.helpers[m.code]; return lab && lab.name ? lab.name : t('role_' + m.role);
+  var lab = S.owner.helpers[m.code]; return m.name || (lab && lab.name) || t('role_' + m.role);
 }
 function secOf(id) { var d = dataOf(), it = L.byId(d.items, id); return it ? L.sectionOf(d, it) : 'kitchen'; }
 function pull() {
@@ -504,8 +546,8 @@ V.owner = function (p) {
       var hs = OL.members.filter(function (m) { return m.role !== 'owner'; }), joined = {};
       hs.forEach(function (m) { joined[m.code] = 1; });
       var rows = hs.map(function (m) {
-        var lab = S.owner.helpers[m.code] || {};
-        return '<div class="row">' + avatar('', lab.name || t('role_' + m.role)) + '<span class="t">' + esc(lab.name || t('role_' + m.role)) + '<small>' + esc(t('role_' + m.role)) + '</small></span><button class="ib" data-a="rm-helper" data-v="' + esc(m._id) + '" aria-label="' + esc(t('remove')) + '">' + ic('trash') + '</button></div>';
+        var lab = S.owner.helpers[m.code] || {}, hn = m.name || lab.name || t('role_' + m.role);
+        return '<div class="row" data-member="' + esc(m._id) + '">' + avatar('', hn) + '<span class="t">' + esc(hn) + '<small>' + esc(t('role_' + m.role)) + '</small></span><button class="btn text sm" data-a="rm-helper" data-v="' + esc(m._id) + '">' + esc(t('remove')) + '</button></div>';
       });
       Object.keys(S.owner.helpers).filter(function (cd) { return !joined[cd]; }).forEach(function (cd) {
         var lab = S.owner.helpers[cd];
@@ -538,7 +580,7 @@ V.owner = function (p) {
       }).join('') + '</div>';
     });
   }
-  return { title: S.me.house || S.me.name || '', back: false, html: h, dock: dock + ownerNav(cur) };
+  return { title: S.me.house || S.me.name || '', back: false, me: true, html: h, dock: dock + ownerNav(cur) };
 };
 function connectCard() {
   return '<div class="card pad" data-s><b style="font:700 18px/1.4 var(--kai-font)">' + esc(t('connect_title')) + '</b><p class="cap" style="margin:6px 0 12px">' + esc(t('connect_note')) + '</p><label class="field"><textarea id="cfgtext" spellcheck="false" placeholder="{ apiKey: &quot;AIza...&quot;, projectId: &quot;kai-home&quot; }"></textarea></label><div id="cfgerr" class="err"></div><button class="btn tonal" data-a="connect">' + esc(t('connect_btn')) + '</button></div>';
@@ -624,7 +666,15 @@ function ownerAction(a, v, btn) {
   }
   if (a === 'code-done') { stack = []; R = { name: 'owner', p: { tab: 'helpers' } }; render('b'); return true; }
   if (a === 'rm-invite') { delete S.owner.helpers[v]; save(); refresh(); return true; }
-  if (a === 'rm-helper') { if (confirm(t('remove_helper_q'))) oc2().removeMember(S.owner.homeId, v).then(function () { toast(t('removed')); pull(); }, function (e) { toast(e.message); }); return true; }
+  if (a === 'rm-helper') {
+    var mm = OL.members.filter(function (x) { return x._id === v; })[0] || {}, lb = S.owner.helpers[mm.code] || {}, hn = mm.name || lb.name || t('role_' + (mm.role || 'both'));
+    ask(t('remove_helper_t', { name: hn }), t('remove_helper_q'), t('remove'), true).then(function (y) {
+      if (!y) return;
+      var row = document.querySelector('[data-member="' + v + '"]'); if (row) row.classList.add('going');
+      minShow(oc2().removeMember(S.owner.homeId, v), 450).then(function () { if (mm.code) delete S.owner.helpers[mm.code]; save(); OL.members = OL.members.filter(function (x) { return x._id !== v; }); toast(t('removed')); refresh(); pull(); }, function (e) { if (row) row.classList.remove('going'); toast(e.message); });
+    });
+    return true;
+  }
   if (a === 'mark-ordered' || a === 'mark-delivered') {
     var st = a === 'mark-ordered' ? 'ordered' : 'delivered', mg = L.mergeOrders(OL.orders, who);
     if (st === 'delivered' && !confirm(t('confirm_delivered'))) return true;
@@ -632,12 +682,94 @@ function ownerAction(a, v, btn) {
     KaiUI.busy(btn, pr2, 500).then(function () { return pull(); }, function (e) { toast(e.message); });
     return true;
   }
-  if (a === 'test-signin') { oc2().signInWithGoogle(JSON.stringify({ sub: 'test-owner', email: 'owner@example.com', email_verified: true })).then(function () { refresh(); }, function (e) { toast(e.message); }); return true; }
+  if (a === 'test-signin') { ownerSignedIn(oc2().signInWithGoogle(JSON.stringify({ sub: QS('sub', 'test-owner'), email: QS('sub', 'test-owner') + '@example.com', email_verified: true }))); return true; }
   if (a === 'connect') {
     try { S.cfg = KC.parseConfig($('#cfgtext').value); oc = null; save(); render('n'); } catch (e) { $('#cfgerr').textContent = t('connect_bad'); }
     return true;
   }
   return false;
+}
+
+// ---------- profile, log out, account delete, leave a home ----------
+// Log out rule: Kai forgets everything it saved on THIS phone (language, role, name, homes, tokens), because a shared
+// or handed-on phone must not show the last person's homes. What is in the cloud stays: an owner gets it back by signing
+// in with Google again. A helper's account is tied to this phone (no Google, no SMS), so after a log out she joins again
+// with a new code. Lists that were only on this phone (no cloud yet) are erased, and the question says so first.
+function cloudHomes() { return S.homes.filter(function (x) { return !x.local; }); }
+V.profile = function () {
+  var owner = S.role === 'owner', c = cfg(), cl = owner && c ? ownerClient() : null, h;
+  var acct = owner ? (cl && cl.signedIn() ? t('acct_google', { email: cl.email() || 'Google' }) : t('acct_local')) : (cloudHomes().length ? t('acct_phone') : t('acct_local'));
+  h = '<label class="photo" data-s><span id="phav">' + avatar(S.me.photo, S.me.name, 'xl') + '</span><span><b style="font:600 17px/1.4 var(--kai-font);display:block">' + esc(S.me.photo ? t('change_photo') : t('add_photo')) + '</b><span class="cap">' + esc(t('role_' + S.role)) + '</span></span><input type="file" accept="image/*" id="photo"></label>';
+  h += '<label class="field" data-s><span>' + esc(t('f_name')) + '</span><input id="p-name" type="text" maxlength="60" autocomplete="off" value="' + esc(S.me.name) + '">' + (owner ? '' : '<small>' + esc(t('shown_name')) + '</small>') + '</label>';
+  if (owner) h += '<label class="field" data-s><span>' + esc(t('f_house')) + '</span><input id="p-house" type="text" maxlength="30" autocomplete="off" value="' + esc(S.me.house) + '"></label>';
+  h += '<div id="perr" class="err" role="alert"></div><div class="card pad cap" data-s id="acct">' + esc(acct) + '</div>';
+  if (!owner && S.homes.length) {
+    h += '<div class="lbl" data-s>' + esc(t('homes')) + '</div><div class="card" data-s>' + S.homes.map(function (x) {
+      return '<div class="row" data-home="' + esc(x.homeId) + '">' + avatar(safePhoto(x.ownerPhoto), x.ownerName) + '<span class="t">' + esc(x.ownerName || '') + '<small>' + esc(x.houseNo || '') + ' · ' + esc(t('role_' + (x.role || 'both'))) + '</small></span><button class="btn text sm" data-a="leave-home" data-v="' + esc(x.homeId) + '">' + esc(t('leave_home')) + '</button></div>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="stack" data-s><button class="btn tonal" data-a="log-out" id="logout">' + esc(t('log_out')) + '</button><button class="btn danger" data-a="del-acct" id="delacct">' + esc(t('delete_account')) + '</button><button class="btn text" data-a="privacy">' + esc(t('privacy')) + '</button></div>';
+  return { title: t('profile'), back: true, html: h, dock: '<div class="act"><button class="btn primary" data-a="prof-save" id="psave">' + esc(t('save')) + '</button></div>' };
+};
+function saveProfile(btn) {
+  var n = ($('#p-name').value || '').trim(), err = $('#perr'), owner = S.role === 'owner';
+  if (!n) { err.textContent = t('name_needed'); return; }
+  var house = owner ? ($('#p-house').value || '').trim() : '';
+  if (owner && !house) { err.textContent = t('house_needed'); return; }
+  err.textContent = ''; S.me.name = n; if (owner) S.me.house = house; save();
+  var work;
+  if (owner) { changed(); work = linked() ? oc2().saveProfile({ name: n, lang: I.lang(), kind: 'owner' }).catch(function () { /* optional */ }) : Promise.resolve(); }
+  else work = Promise.all(cloudHomes().map(function (x) { var hc = helperClient(x); return Promise.all([hc.setMyName(x.homeId, n), hc.saveProfile({ name: n, lang: I.lang(), kind: 'helper' })]).catch(function () { /* offline: next time */ }); }));
+  KaiUI.busy(btn, minShow(work, 500), 600).then(function () { toast(t('saved')); back(); });
+}
+function flushOwner() {
+  if (!pendingSave || !linked()) return Promise.resolve();
+  clearTimeout(pendingSave); pendingSave = null;
+  return oc2().saveHome(S.owner.homeId, { config: S.owner.config, ownerName: S.me.name, houseNo: S.me.house, ownerPhone: S.me.phone.slice(0, 20), ownerPhoto: S.me.photo }).catch(function () { /* kept in the question text */ });
+}
+function signOutAll() {
+  if (oc) oc.signOut(); Object.keys(hcs).forEach(function (k) { hcs[k].signOut(); });
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) { /* not loaded */ }
+}
+function logOut() {
+  var owner = S.role === 'owner', q = owner ? (linked() ? 'log_out_q_owner' : 'log_out_q_local') : (S.homes.length && !cloudHomes().length ? 'log_out_q_local' : 'log_out_q_helper');
+  ask(t('log_out'), t(q), t('log_out'), true).then(function (y) {
+    if (!y) return;
+    flushOwner().then(function () { signOutAll(); resetAll(); toast(t('signed_out')); });
+  });
+}
+function deleteAccount(btn) {
+  var owner = S.role === 'owner';
+  ask(t('delete_account'), t(owner ? 'delete_q_owner' : 'delete_q_helper'), t('delete_yes'), true).then(function (y) {
+    if (!y) return;
+    var work;
+    if (owner) work = linked() ? oc2().deleteAccount() : Promise.resolve();
+    else {
+      var seen = {};
+      work = Promise.all(cloudHomes().filter(function (x) { var k = x.projectId + (x.emulator ? 'e' : ''); if (seen[k]) return false; return (seen[k] = true); }).map(function (x) {
+        // A helper's sign-in cannot be renewed (it lives on this phone), so when Firebase asks for a fresh sign-in
+        // at the very last step, her data is already gone and only an empty sign-in record stays.
+        return helperClient(x).deleteAccount().catch(function (e) { if (!/CREDENTIAL_TOO_OLD|TOKEN_EXPIRED/.test(String(e && e.message))) throw e; });
+      }));
+    }
+    KaiUI.busy(btn, minShow(work, 700), 500).then(function () { signOutAll(); resetAll(); toast(t('deleted')); }, function (e) {
+      if (owner && /CREDENTIAL_TOO_OLD|TOKEN_EXPIRED/.test(String(e && e.message))) { localStorage.setItem('kaiDeletePending', '1'); signOutAll(); resetAll(); toast(t('relogin')); return; }
+      toast(/fetch|network|Failed/i.test(String(e && e.message)) ? t('err_net') : t('err_generic'));
+    });
+  });
+}
+function forgetHome(id) {
+  S.homes = S.homes.filter(function (x) { return x.homeId !== id; }); try { localStorage.removeItem(hkey(id)); } catch (e) { /* gone */ }
+  if (HH && HH.homeId === id) { HH = null; HD = null; } save();
+}
+function leaveHome(id) {
+  var x = S.homes.filter(function (h) { return h.homeId === id; })[0]; if (!x) return;
+  ask(t('leave_home'), t('leave_home_q', { name: x.ownerName || x.houseNo || '' }), t('leave_home'), true).then(function (y) {
+    if (!y) return;
+    var row = document.querySelector('[data-home="' + id + '"]'); if (row) row.classList.add('going');
+    var p = x.local ? Promise.resolve() : helperClient(x).leaveHome(id).catch(function (e) { if (!e.denied) throw e; /* already removed by the owner */ });
+    minShow(p, 450).then(function () { forgetHome(id); toast(t('left_home')); stack = stack.filter(function (s) { return s.name !== 'hhome'; }); refresh(); }, function (e) { if (row) row.classList.remove('going'); toast(t('err_net')); });
+  });
 }
 
 // ---------- events ----------
@@ -647,8 +779,15 @@ function onClick(e) {
   if (a !== 'item') buzz();
   if (a === 'back') { back(); return; }
   if (a === 'lang-sheet') { langSheet(); return; }
+  if (a === 'ask-ok' || a === 'ask-no') { askAnswer(a === 'ask-ok'); return; }
+  if (a === 'profile') { if (R.name !== 'profile') nav('profile', { from: R.name }, 'f'); return; }
+  if (a === 'prof-save') { saveProfile(btn); return; }
+  if (a === 'log-out') { logOut(); return; }
+  if (a === 'del-acct') { deleteAccount(btn); return; }
+  if (a === 'leave-home') { leaveHome(v); return; }
+  if (a === 'privacy') { var pu = SITE + 'privacy/'; if (window.KaiAndroid && KaiAndroid.open) { try { KaiAndroid.open(pu); return; } catch (x) { /* fall through */ } } if (window.__khOpen) return window.__khOpen(pu); window.open(pu, '_blank', 'noopener'); return; }
   if (a === 'set-lang') { setLang(v); closeSheet(); setTimeout(function () { render('n'); }, 120); return; }
-  if (a === 'start-over') { if (confirm(t('start_over_q'))) { closeSheet(); resetAll(); } return; }
+  if (a === 'start-over') { ask(t('start_over'), t('start_over_q'), t('yes_erase'), true).then(function (y) { if (y) resetAll(); }); return; }
   if (a === 'pick-lang') { setLang(v); document.querySelectorAll('#stage .choice').forEach(function (b) { b.classList.toggle('on', b === btn); }); setTimeout(function () { nav('role', {}, 'f'); }, 420); return; }
   if (a === 'pick-role') { S.role = v; save(); document.querySelectorAll('#stage .choice').forEach(function (b) { b.classList.toggle('on', b === btn); }); setTimeout(function () { nav('reg', {}, 'f'); }, 420); return; }
   if (a === 'reg-go') { regGo(btn); return; }
@@ -665,10 +804,10 @@ function onClick(e) {
   ownerAction(a, v, btn);
 }
 document.addEventListener('click', onClick);
-$('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') closeSheet(); });
+$('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') { if (askDone) askAnswer(false); else closeSheet(); } });
 document.addEventListener('change', function (e) {
   if (e.target.id !== 'photo' || !e.target.files[0]) return;
-  readPhoto(e.target.files[0]).then(function (p) { S.me.photo = p; save(); var n = $('#phav'); if (n) n.innerHTML = avatar(p, S.me.name, 'xl'); }, function () { toast(t('photo_big')); });
+  readPhoto(e.target.files[0]).then(function (p) { S.me.photo = p; save(); var n = $('#phav'); if (n) n.innerHTML = avatar(p, S.me.name, 'xl'); if (S.role === 'owner' && R.name === 'profile') changed(); }, function () { toast(t('photo_big')); });
 });
 document.addEventListener('change', function (e) {
   var id = e.target.dataset && e.target.dataset.qty; if (!id) return;
@@ -682,6 +821,7 @@ document.addEventListener('input', function (e) { if (e.target.id === 'f-name') 
 function resetAll() {
   clearInterval(ownerTimer);
   Object.keys(localStorage).filter(function (k) { return /^kai[.]/.test(k); }).forEach(function (k) { localStorage.removeItem(k); });
+  if (askDone) askAnswer(false); closeSheet();
   S = readS(); I.setLang('en'); oc = null; hcs = {}; HH = null; HD = null; pj = null; OL = { members: [], orders: [], online: null, loaded: false };
   root('lang', {}, 'b');
 }
@@ -707,6 +847,6 @@ if (/[#&][cl]=/.test(location.hash)) S.pj = location.href;
 start();
 // Motion diagnostics (also used by the tests): why animations might not show.
 function motionInfo() { return { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, linear: !!(window.CSS && CSS.supports && CSS.supports('animation-timing-function', 'linear(0, 1)')), clip: !!(window.CSS && CSS.supports && CSS.supports('clip-path', 'polygon(0 0, 1px 0, 1px 1px)')) }; }
-window.KAI = { save: save, S: function () { return S; }, I: I, L: L, R: function () { return R; }, nav: nav, root: root, back: back, tab: tab, render: render, refresh: refresh, motion: motionInfo,
+window.KAI = { ask: ask, save: save, S: function () { return S; }, I: I, L: L, R: function () { return R; }, nav: nav, root: root, back: back, tab: tab, render: render, refresh: refresh, motion: motionInfo,
   home: function () { return { HH: HH, HD: HD, HS: HS, HORD: HORD }; }, owner: function () { return { O: S.owner, OL: OL, data: dataOf }; }, syncHome: syncHome, pull: pull, openHome: openHome, mealTab: function (m) { mealTab = m; } };
 })();

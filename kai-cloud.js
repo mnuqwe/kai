@@ -182,7 +182,8 @@ var KaiCloud = (function () {
         if (h.ownerPhoto) doc.ownerPhoto = String(h.ownerPhoto).slice(0, 30000); // small JPEG data URL, shown on the helper's home card
         return commit([
           w('homes/' + id, doc, { create: true, now: ['createdAt', 'updatedAt'] }),
-          w('homes/' + id + '/members/' + uid, { role: 'owner' }, { create: true, now: ['joinedAt'] })
+          w('homes/' + id + '/members/' + uid, { role: 'owner' }, { create: true, now: ['joinedAt'] }),
+          w('users/' + uid + '/homes/' + id, { role: 'owner', ownerName: doc.ownerName, houseNo: doc.houseNo }, { create: true, now: ['joinedAt'] })
         ]).then(function () { return id; });
       });
     }
@@ -206,8 +207,9 @@ var KaiCloud = (function () {
       });
     }
     function peekCode(code) { return signIn().then(function () { return getDoc('joinCodes/' + normCode(code)); }); }
-    // Didi: uses the code (marks it used) and becomes a member, in one atomic write.
-    function join(code) {
+    // Helper: uses the code (marks it used) and becomes a member, in one atomic write. v7: the member entry may carry
+    // the helper's first name (shown only to that home), and the reverse link users/{me}/homes/{home} is written too.
+    function join(code, myName) {
       code = normCode(code);
       return signIn().then(function (uid) {
         return getDoc('joinCodes/' + code).then(function (c) {
@@ -216,14 +218,57 @@ var KaiCloud = (function () {
           if (c.expiresAt && c.expiresAt.getTime() < Date.now()) throw new Error('Code expired');
           return commit([
             w('joinCodes/' + code, { used: true, usedBy: uid }, { mask: ['used', 'usedBy'], exists: true }),
-            w('homes/' + c.homeId + '/members/' + uid, { role: c.role, code: code }, { create: true, now: ['joinedAt'] })
+            w('homes/' + c.homeId + '/members/' + uid, myName ? { role: c.role, code: code, name: String(myName).slice(0, 40) } : { role: c.role, code: code }, { create: true, now: ['joinedAt'] }),
+            w('users/' + uid + '/homes/' + c.homeId, { role: c.role, ownerName: String(c.ownerName || '').slice(0, 60), houseNo: String(c.houseNo || '').slice(0, 30) }, { create: true, now: ['joinedAt'] })
           ]).then(function () { return getHome(c.homeId).then(function (h) { return { homeId: c.homeId, home: h, role: c.role }; }); });
         });
       });
     }
     function listMembers(homeId) { return query('homes/' + homeId, { from: [{ collectionId: 'members' }] }); }
-    function removeMember(homeId, uid) { return api('DELETE', name('homes/' + homeId + '/members/' + uid)); }
+    // Owner removes a helper, or a helper leaves: both sides of the link go in one write.
+    function removeMember(homeId, uid) { return commit([{ delete: name('homes/' + homeId + '/members/' + uid) }, { delete: name('users/' + uid + '/homes/' + homeId) }]); }
     function leaveHome(homeId) { return signIn().then(function (uid) { return removeMember(homeId, uid); }); }
+    // The homes I am linked to (helper: up to many owners; owner: his own homes).
+    function myHomes() { return signIn().then(function (uid) { return query('users/' + uid, { from: [{ collectionId: 'homes' }], limit: 100 }); }); }
+    function saveProfile(p) {
+      return signIn().then(function (uid) {
+        return commit([w('users/' + uid, { name: String(p.name || '').slice(0, 60), lang: p.lang || 'en', kind: p.kind === 'owner' ? 'owner' : 'helper' }, { now: ['updatedAt'] })]);
+      });
+    }
+    function setMyName(homeId, n) { return signIn().then(function (uid) { return commit([w('homes/' + homeId + '/members/' + uid, { name: String(n || '').slice(0, 40) }, { mask: ['name'], exists: true })]); }); }
+    // Account delete (Play Store rule: in the app, no e-mail needed). No server code (the free plan has none), so the
+    // client deletes, in order: every home I own with everything in it, every link I have, my person doc, my codes, and
+    // finally the sign-in account itself. Each step can be repeated if the network drops half way.
+    function deleteAccount() {
+      return signIn().then(function (uid) {
+        return myHomes().then(function (links) {
+          var p = Promise.resolve();
+          links.forEach(function (l) {
+            p = p.then(function () {
+              if (l.role !== 'owner') return leaveHome(l._id);
+              var hp = 'homes/' + l._id;
+              return Promise.all([listMembers(l._id), query(hp, { from: [{ collectionId: 'orders' }], limit: 500 }), query(hp, { from: [{ collectionId: 'live' }] })]).then(function (r) {
+                var dels = [];
+                r[0].forEach(function (m) { dels.push(name(hp + '/members/' + m._id)); if (m._id !== uid) dels.push(name('users/' + m._id + '/homes/' + l._id)); });
+                r[1].forEach(function (o) { dels.push(name(hp + '/orders/' + o._id)); });
+                r[2].forEach(function (x) { dels.push(name(hp + '/live/' + x._id)); });
+                dels.push(name('users/' + uid + '/homes/' + l._id));
+                // the member docs first (their rule reads the home), the home last, all in one commit (max 500 writes)
+                return commit(dels.map(function (d) { return { delete: d }; }).concat([{ delete: name(hp) }]));
+              });
+            });
+          });
+          return p;
+        }).then(function () {
+          return query(null, { from: [{ collectionId: 'joinCodes' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: { stringValue: uid } } }, limit: 200 })
+            .catch(function () { return []; });
+        }).then(function (codes) {
+          return commit(codes.map(function (c) { return { delete: name('joinCodes/' + c._id) }; }).concat([{ delete: name('users/' + uid) }]));
+        }).then(token).then(function (t) {
+          return http(AUTH + '/v1/accounts:delete?key=' + encodeURIComponent(opts.apiKey), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: t }) });
+        }).then(function () { signOut(); return true; });
+      });
+    }
 
     // Item status lives in one small doc per section: live/kitchen (cook), live/home (maid), ...
     function getStatus(homeId, sec) { return getDoc('homes/' + homeId + '/live/' + (sec || 'kitchen')).then(function (s) { return s || { items: {} }; }); }
@@ -277,7 +322,7 @@ var KaiCloud = (function () {
 
     return { signIn: signIn, signInWithGoogle: signInWithGoogle, signOut: signOut, signedIn: function () { return !!(sess && sess.refreshToken); }, email: function () { return sess && sess.email || ''; }, pruneOrders: pruneOrders, uid: function () { return sess && sess.uid; }, getDoc: getDoc, commit: commit, write: w, query: query, api: api,
       createHome: createHome, getHome: getHome, saveHome: saveHome, makeJoinCode: makeJoinCode, peekCode: peekCode, join: join,
-      listMembers: listMembers, removeMember: removeMember, leaveHome: leaveHome, getStatus: getStatus, setItems: setItems, setItemStatus: setItemStatus,
+      listMembers: listMembers, removeMember: removeMember, leaveHome: leaveHome, myHomes: myHomes, saveProfile: saveProfile, setMyName: setMyName, deleteAccount: deleteAccount, getStatus: getStatus, setItems: setItems, setItemStatus: setItemStatus,
       sendOrder: sendOrder, listOrders: listOrders, setOrderStatus: setOrderStatus };
   }
 
