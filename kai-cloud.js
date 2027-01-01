@@ -253,7 +253,8 @@ var KaiCloud = (function () {
                 r[1].forEach(function (o) { dels.push(name(hp + '/orders/' + o._id)); });
                 r[2].forEach(function (x) { dels.push(name(hp + '/live/' + x._id)); });
                 dels.push(name('users/' + uid + '/homes/' + l._id));
-                // the member docs first (their rule reads the home), the home last, all in one commit (max 500 writes)
+                // the member docs first (their rule reads the home), the home last, all in one commit.
+                // shortcut: one commit holds max 500 writes; a home with more than ~490 orders needs a second run (orders are pruned after 30 days, so rare).
                 return commit(dels.map(function (d) { return { delete: d }; }).concat([{ delete: name(hp) }]));
               });
             });
